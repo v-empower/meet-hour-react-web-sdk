@@ -1,6 +1,5 @@
 import React, {
     ReactElement,
-    useCallback,
     useEffect,
     useMemo,
     useRef,
@@ -14,7 +13,16 @@ import { generateComponentId } from '../utils';
 
 /**
  * Returns the MeetHourMeeting Component with access to a custom External API
- * to be used as-it-is in React projects
+ * to be used as-it-is in React projects.
+ *
+ * The meeting is created when the External API script has loaded and is disposed
+ * (iframe removed, listeners dropped) when the component unmounts.
+ *
+ * When `domain`, `roomName`, `apiKey`, `jwt`, `pcode` or `release` change, the current
+ * meeting is disposed and a new one is created with the new values. The other options
+ * (`configOverwrite`, `interfaceConfigOverwrite`, `userInfo`, `devices`, `invitees`) are
+ * read when the meeting is created: to apply new values for them, give the component a new
+ * React `key` so it is mounted again.
  *
  * @param {IMeetHourMeetingProps} props the component's props
  * @returns {ReactElement} the `MeetHourMeeting` Component
@@ -22,8 +30,8 @@ import { generateComponentId } from '../utils';
   ```js
     <MeetHourMeeting
         domain='meethour.io'
-        roomName: 'TestRoom'
-        apiKey: '' // This you will get in Developers Page.
+        roomName='TestRoom'
+        apiKey='' // From the Developers page of the Meet Hour portal.
     />
   ```
  */
@@ -43,94 +51,109 @@ const MeetHourMeeting = ({
     spinner: Spinner,
     onApiReady,
     onReadyToClose,
-    getIFrameRef
+    getIFrameRef,
+    getParentNodeRef
 }: IMeetHourMeetingProps): ReactElement => {
     const [ loading, setLoading ] = useState(true);
-    const [ apiLoaded, setApiLoaded ] = useState(false);
-    const externalApi = useRef<MeetHourExternalAPI>();
+    const [ ExternalApi, setExternalApi ] = useState<MeetHourExternalAPI>();
     const apiRef = useRef<IMeetHourExternalApi>();
     const meetingRef = useRef<HTMLDivElement>(null);
-    const componentId = useMemo(() =>
-        generateComponentId('MeetHourMeeting')
-    , [ generateComponentId ]);
+    const componentId = useMemo(() => generateComponentId('MeetHourMeeting'), []);
 
-    useEffect(() => {
-        fetchExternalApi(apiBaseURL, apiKey, release)
-            .then((api: MeetHourExternalAPI) => {
-                externalApi.current = api;
-                setApiLoaded(true);
-            })
-            .catch((e: Error) => console.error(e.message));
-    }, []);
-
-    // eslint-disable-next-line @typescript-eslint/no-shadow
-    const loadIFrame = useCallback((MeetHourExternalAPI: MeetHourExternalAPI) => {
-        apiRef.current = new MeetHourExternalAPI(domain, {
-            roomName,
-            configOverwrite,
-            interfaceConfigOverwrite,
-            jwt,
-            apiKey,
-            pcode,
-            invitees,
-            devices,
-            userInfo,
-            release,
-            parentNode: meetingRef.current
-        });
-        setLoading(false);
-        if (apiRef.current) {
-            typeof onApiReady === 'function' && onApiReady(apiRef.current);
-            apiRef.current.on('readyToClose', () => {
-                typeof onReadyToClose === 'function' && onReadyToClose();
-            });
-            if (meetingRef.current && typeof getIFrameRef === 'function') {
-                getIFrameRef(meetingRef.current);
-            }
-        }
-    }, [
-        apiRef,
-        meetingRef,
+    // Latest values of the props that are read only when a meeting is created, and of the
+    // callbacks, so that changing them does not recreate the meeting.
+    const latest = useRef({
+        configOverwrite,
+        interfaceConfigOverwrite,
+        invitees,
+        devices,
+        userInfo,
         onApiReady,
         onReadyToClose,
         getIFrameRef,
-        domain,
-        apiBaseURL,
-        apiKey,
-        roomName,
+        getParentNodeRef
+    });
+
+    latest.current = {
         configOverwrite,
         interfaceConfigOverwrite,
-        jwt,
-        pcode,
         invitees,
         devices,
-        userInfo
-    ]);
+        userInfo,
+        onApiReady,
+        onReadyToClose,
+        getIFrameRef,
+        getParentNodeRef
+    };
 
     useEffect(() => {
-        if (apiLoaded && !apiRef.current) {
-            if (externalApi.current) {
-                loadIFrame(externalApi.current);
+        let active = true;
+
+        fetchExternalApi(apiBaseURL, apiKey, release)
+            .then((api: MeetHourExternalAPI) => {
+                active && setExternalApi(() => api);
+            })
+            .catch((e: Error) => console.error(e.message));
+
+        return () => {
+            active = false;
+        };
+    }, []);
+
+    useEffect(() => {
+        if (!ExternalApi || !meetingRef.current) {
+            return;
+        }
+
+        const options = latest.current;
+        const api = new ExternalApi(domain, {
+            roomName,
+            configOverwrite: options.configOverwrite,
+            interfaceConfigOverwrite: options.interfaceConfigOverwrite,
+            jwt,
+            apiKey,
+            pcode,
+            invitees: options.invitees,
+            devices: options.devices,
+            userInfo: options.userInfo,
+            release,
+            parentNode: meetingRef.current
+        });
+
+        apiRef.current = api;
+        setLoading(false);
+
+        api.on('readyToClose', () => {
+            const { onReadyToClose: onClose } = latest.current;
+
+            typeof onClose === 'function' && onClose();
+        });
+
+        typeof options.onApiReady === 'function' && options.onApiReady(api);
+
+        if (typeof options.getParentNodeRef === 'function') {
+            options.getParentNodeRef(meetingRef.current);
+        }
+
+        if (typeof options.getIFrameRef === 'function') {
+            const iframe = api.getIFrame();
+
+            iframe && options.getIFrameRef(iframe as HTMLIFrameElement);
+        }
+
+        return () => {
+            apiRef.current = undefined;
+            try {
+                api.dispose();
+            } catch (e) {
+                console.error(e);
             }
-        }
-    }, [ apiLoaded, loadIFrame ]);
-
-    const renderLoadingSpinner = useCallback(() => {
-        if (!Spinner) {
-            return null;
-        }
-        if (!loading || apiRef.current) {
-            return null;
-        }
-
-
-        // @ts-ignore
-        return <Spinner />;
-    }, [ Spinner, apiRef.current ]);
+        };
+    }, [ ExternalApi, domain, roomName, apiKey, jwt, pcode, release ]);
 
     return (
         <React.Fragment>
-            {renderLoadingSpinner()}
+            {Spinner && loading ? <Spinner /> : null}
             <div
                 id={componentId}
                 key={componentId}

@@ -8,9 +8,9 @@ import IMeetHourExternalApi from './IMeetHourExternalApi';
 export default interface IMeetingProps {
 
     /**
-     * The name of the room to join.
+     * The host the External API script is loaded from. Defaults to `api.meethour.io`.
      */
-    apiBaseURL: string;
+    apiBaseURL?: string;
 
     /**
      * API Key to load the External API for Join Meeting.
@@ -45,9 +45,15 @@ export default interface IMeetingProps {
     };
 
     /**
-     * The parent node used by the IFrame.
+     * Called with the meeting's iframe element once it is created (e.g. to style it).
+     * Before 2.1.0 this received the wrapper div; use `getParentNodeRef` for that.
      */
-    getIFrameRef?: (parentNode: HTMLDivElement) => void;
+    getIFrameRef?: (iframe: HTMLIFrameElement) => void;
+
+    /**
+     * Called with the wrapper div that holds the meeting's iframe once it is created.
+     */
+    getParentNodeRef?: (parentNode: HTMLDivElement) => void;
 
     /**
      * The JS object with overrides for options defined in the interface_config.js file
@@ -81,8 +87,8 @@ export default interface IMeetingProps {
     pcode?: string;
 
     /**
-     * The `stage.8x8.vc` or `8x8.vc` release version to test.
-     * Expects the following format: `release-1234`.
+     * The Meet Hour External API release to load from `apiBaseURL`.
+     * Expects the following format: `v2.4.6`. Defaults to the SDK's tested release.
      */
     release?: string;
 

@@ -61,15 +61,6 @@ export default interface IMeetHourExternalApi extends EventEmitter {
      */
     getCurrentDevices: () => Promise<object[]>;
 
-    /**
-     * Returns any custom avatars backgrounds.
-     */
-    getCustomAvatarBackgrounds: () => Promise<string[]>;
-
-    /**
-     * Gets the deployment info.
-     */
-    getDeploymentInfo: () => Promise<object>;
 
     /**
      * Returns the display name of a participant.
@@ -84,7 +75,7 @@ export default interface IMeetHourExternalApi extends EventEmitter {
     /**
      * Returns the IFrame that loads the Meet Hour External API.
      */
-    getIFrame: () => HTMLElement;
+    getIFrame: () => HTMLIFrameElement;
 
     /**
      * Returns the current livestream url.
@@ -135,20 +126,12 @@ export default interface IMeetHourExternalApi extends EventEmitter {
      */
     isDeviceListAvailable: () => Promise<boolean>;
 
-    /**
-     * Returns the moderation on status on the given mediaType.
-     */
-    isModerationOn: () => Promise<boolean>;
 
     /**
      * Returns whether multiple audio input is supported.
      */
     isMultipleAudioInputSupported: () => Promise<boolean>;
 
-    /**
-     * Returns force muted status of the given participant id for the given media type.
-     */
-    isParticipantForceMuted: (participantId: string, mediaType: string) => Promise<boolean>;
 
     /**
      * Returns screen sharing status.
