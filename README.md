@@ -147,6 +147,8 @@ new MeetHourClient({
   checked before sending; unknown extra keys are sent as-is, so new API fields work without an SDK release.
 - Methods resolve with the decoded JSON body.
 - `client.call(name, body)` calls any endpoint by its name in `spec/endpoints.json`.
+- A custom `transport` receives `body` as a JSON object or, for uploads, a `FormData` (leave Content-Type to the
+  HTTP stack), and `responseType: 'text'` for CSV endpoints (return the body unparsed).
 
 ### Meeting options: presentation mode, share audio, share video
 
@@ -165,6 +167,28 @@ Visitors mode is no longer a meeting option (portal PR v-empower/MeetHour-Dashbo
 `editMeeting` types; the API accepts and ignores them, whether top level, in `meeting_settings` or in `options[]`.
 Webinar audience settings (`setup.visitors`, `visitorsToggleMode`) and `allow_join_before_host` are unchanged.
 
+### Webinar registration, registrants, payments and participants
+
+- `viewRegistration` / `updateRegistration` read and change the registration settings: `mode` (`none` | `page` |
+  `external`), `capacity`, `closes_at`, standard `fields`, custom `questions`, landing page content (`landing`),
+  `price` (in **major** units, e.g. `19.99`; responses report minor units) and `reminders` (`1440`, `60`, `15` minutes).
+  `scheduleWebinar` takes the same `registration` settings (without price, reminders and banner) and `notify`
+  (default `false`).
+- **File uploads:** `updateRegistration({ banner })` and `uploadRegistrationMedia({ kind, file })` take a `Blob` /
+  `File`, bytes (`Uint8Array`, Node's `Buffer`, `ArrayBuffer`) or `{ data, filename, contentType }`. When a file is
+  present the request is sent as `multipart/form-data` (other fields as form fields, nested values in bracket notation,
+  booleans as `1` / `0`); without a file it is JSON as usual. Empty lists can't be expressed in a form: send those in a
+  call without a file.
+- `exportRegistrants` returns the registrants as **CSV text** (a string, not JSON); errors still raise `MeetHourApiError`.
+- `listParticipants`, `addParticipant` (`name` and `role` required), `updateParticipant` and `removeParticipant` are
+  **available once portal PR #1581 is deployed**; until then the API answers 404.
+
+```ts
+await client.webinars.updateRegistration({ room, mode: 'page', capacity: 200, banner: fileInput.files[0],
+    questions: [ { label: 'Company', type: 'text', required: true } ], price: { amount: 19.99, currency: 'usd' } });
+const csv: string = await client.webinars.exportRegistrants({ room });
+```
+
 ### Errors
 
 | Error | When | Fields |
@@ -175,7 +199,7 @@ Webinar audience settings (`setup.visitors`, `visitorsToggleMode`) and `allow_jo
 
 ## API methods
 
-Every endpoint of the public v1.2 API (`spec/endpoints.json`, 101 endpoints). Each one is
+Every endpoint of the public v1.2 API (`spec/endpoints.json`, 114 endpoints). Each one is
 reachable grouped (`client.meetings.scheduleMeeting(body)`) and flat (`client.scheduleMeeting(body)`).
 Endpoints used only by Meet Hour's own apps and conference servers (registration, social login, SMS/e-mail
 verification, moderator options, ...) are private and not part of the SDK.
@@ -282,9 +306,20 @@ verification, moderator options, ...) are private and not part of the SDK.
 | `webinars` | `webinarToken` | POST | `/api/{version}/webinar/token` | `room` |
 | `webinars` | `createRegistrant` | POST | `/api/{version}/webinar/registrants/create` | `room`, `email`, `first_name` |
 | `webinars` | `listRegistrants` | POST | `/api/{version}/webinar/registrants/list` | `room` |
+| `webinars` | `viewRegistration` | POST | `/api/{version}/webinar/registration/view` | — |
+| `webinars` | `updateRegistration` (multipart when `banner` is a file) | POST | `/api/{version}/webinar/registration/update` | — |
+| `webinars` | `uploadRegistrationMedia` (multipart when `file` is a file) | POST | `/api/{version}/webinar/registration/media` | `kind`, `file` |
+| `webinars` | `viewRegistrant` | POST | `/api/{version}/webinar/registrants/view` | — |
+| `webinars` | `deleteRegistrants` | POST | `/api/{version}/webinar/registrants/delete` | — |
+| `webinars` | `resendRegistrantEmail` | POST | `/api/{version}/webinar/registrants/resend` | — |
+| `webinars` | `importRegistrants` | POST | `/api/{version}/webinar/registrants/import` | — |
+| `webinars` | `exportRegistrants` (returns CSV text) | POST | `/api/{version}/webinar/registrants/export` | — |
+| `webinars` | `listWebinarPayments` | POST | `/api/{version}/webinar/payments/list` | — |
+| `webinars` | `listParticipants` (available once portal #1581 is deployed) | POST | `/api/{version}/webinar/participants/list` | — |
+| `webinars` | `addParticipant` (available once portal #1581 is deployed) | POST | `/api/{version}/webinar/participants/add` | `name`, `role` |
+| `webinars` | `updateParticipant` (available once portal #1581 is deployed) | POST | `/api/{version}/webinar/participants/update` | — |
+| `webinars` | `removeParticipant` (available once portal #1581 is deployed) | POST | `/api/{version}/webinar/participants/remove` | — |
 | `analytics` | `meetingAnalyticsV13` | POST | `/api/v1.3/customer/meeting_analytics` | `meeting_id` |
-## Development
-
 ```bash
 npm ci
 npm run lint

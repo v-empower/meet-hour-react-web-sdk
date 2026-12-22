@@ -16,6 +16,101 @@ export type WebinarRole = 'moderator' | 'panelist' | 'presenter' | 'participant'
 /** Conference / portal colour scheme. */
 export type ThemeMode = 'light' | 'dark' | 'system';
 
+/**
+ * A file for a multipart field (`banner`, `file`): a Blob / File (browsers, Node 18+), bytes
+ * (`Uint8Array`, which includes Node's Buffer, or `ArrayBuffer`) or bytes with a name and type.
+ * React Native's `{ uri, name, type }` objects are passed to FormData as they are.
+ */
+export type MeetHourUploadFile =
+    | Blob
+    | Uint8Array
+    | ArrayBuffer
+    | { contentType?: string; data: Blob | Uint8Array | ArrayBuffer; filename?: string; }
+    | { name?: string; type?: string; uri: string; };
+
+/** Who can register: no registration, the MeetHour landing page, or an external page. */
+export type WebinarRegistrationMode = 'none' | 'page' | 'external';
+
+/** Standard registration form fields. */
+export type WebinarFieldSetting = 'off' | 'optional' | 'required';
+
+export interface WebinarRegistrationFields {
+    country?: WebinarFieldSetting;
+    job_title?: WebinarFieldSetting;
+    org?: WebinarFieldSetting;
+    phone?: WebinarFieldSetting;
+}
+
+/** A custom registration question. */
+export interface WebinarRegistrationQuestion {
+    label: string;
+    /** Choices, for `select`. */
+    options?: string[];
+    required?: boolean;
+    type: 'text' | 'textarea' | 'number' | 'select' | 'checkbox';
+}
+
+/** Landing page content. */
+export interface WebinarLanding {
+    about?: string;
+    agenda?: Array<{ description?: string; speaker?: string; time?: string; title?: string; }>;
+    expect?: string[];
+    faq?: Array<{ a: string; q: string; }>;
+    hero_mode?: string;
+    host?: { bio?: string; photo?: string; title?: string; };
+    refund_note?: string;
+    show_agenda?: boolean;
+    show_count?: boolean;
+    show_countdown?: boolean;
+    show_faq?: boolean;
+    show_share?: boolean;
+    speakers?: Array<{ bio?: string; company?: string; link?: string; name: string; photo?: string; title?: string; }>;
+    tagline?: string;
+    video_url?: string;
+}
+
+/** Ticket price. `amount` is in major units (e.g. 19.99); responses report it in minor units. */
+export interface WebinarPrice {
+    amount: number | string;
+    billing?: 'once' | 'per_session';
+    currency: string;
+    gateway?: 'stripe' | 'razorpay' | 'paypal';
+    scope?: 'webinar' | 'series';
+}
+
+/** Reminder e-mails, minutes before the start: 1 day, 1 hour, 15 minutes. */
+export type WebinarReminderOffset = 1440 | 60 | 15;
+
+/** Registration settings accepted by `scheduleWebinar` (`updateRegistration` also takes price, reminders, banner). */
+export interface WebinarRegistrationSettings {
+    [key: string]: unknown;
+    capacity?: number | null;
+    closes_at?: string | null;
+    external_url?: string | null;
+    fields?: WebinarRegistrationFields;
+    highlights?: string[];
+    landing?: WebinarLanding;
+    mode?: WebinarRegistrationMode;
+    open?: boolean;
+    questions?: WebinarRegistrationQuestion[];
+    show_host?: boolean;
+    show_seats_left?: boolean;
+    show_speakers?: boolean;
+}
+
+/** One registrant for `importRegistrants` (the `createRegistrant` fields). */
+export interface WebinarRegistrantInput {
+    [key: string]: unknown;
+    answers?: Record<string, unknown>;
+    country?: string;
+    email: string;
+    first_name: string;
+    job_title?: string;
+    last_name?: string;
+    org?: string;
+    phone?: string | number;
+}
+
 /** The decoded JSON body the API returned. */
 export interface MeetHourResponse {
     [key: string]: any;
@@ -512,8 +607,8 @@ export interface ArchivedMeetingsRequest extends RequestBody {
 
 /** POST meeting/editpersonal_meeting (meetings) */
 export interface EditPersonalMeetingRequest extends RequestBody {
-    ALLOW_JOIN_BEFORE_HOST?: JsonValue;
     allow_join_before_host?: JsonValue;
+    ALLOW_JOIN_BEFORE_HOST?: JsonValue;
     click_pledge_connect?: JsonValue;
     donor_box_donation?: JsonValue;
     enable_breakout_rooms?: JsonValue;
@@ -786,9 +881,11 @@ export interface ScheduleWebinarRequest extends RequestBody {
     endAt: string;
     loop?: JsonValue;
     meeting_id?: number | string;
+    notify?: boolean;
     options?: JsonValue[];
     passcode?: string;
     people?: JsonValue[];
+    registration?: WebinarRegistrationSettings;
     room?: string;
     setup?: JsonValue;
     startAt: string;
@@ -846,6 +943,126 @@ export interface ListRegistrantsRequest extends RequestBody {
     offset?: number | string;
     room: string;
     search?: string;
+}
+
+/** POST webinar/registration/view (webinars) */
+export interface ViewRegistrationRequest extends RequestBody {
+    meeting_id?: number | string;
+    room?: string;
+}
+
+/** POST webinar/registration/update (webinars) */
+export interface UpdateRegistrationRequest extends RequestBody {
+    banner?: MeetHourUploadFile;
+    capacity?: number | null;
+    closes_at?: string | null;
+    external_url?: string | null;
+    fields?: WebinarRegistrationFields;
+    highlights?: string[];
+    landing?: WebinarLanding;
+    meeting_id?: number | string;
+    mode?: WebinarRegistrationMode;
+    open?: boolean;
+    price?: WebinarPrice | null;
+    questions?: WebinarRegistrationQuestion[];
+    reminders?: WebinarReminderOffset[];
+    remove_banner?: boolean;
+    room?: string;
+    show_host?: boolean;
+    show_seats_left?: boolean;
+    show_speakers?: boolean;
+}
+
+/** POST webinar/registration/media (webinars) */
+export interface UploadRegistrationMediaRequest extends RequestBody {
+    file: MeetHourUploadFile;
+    kind: 'image' | 'photo' | 'video';
+    meeting_id?: number | string;
+    room?: string;
+}
+
+/** POST webinar/registrants/view (webinars) */
+export interface ViewRegistrantRequest extends RequestBody {
+    email?: string;
+    meeting_id?: number | string;
+    registrant_id?: number | string;
+    room?: string;
+}
+
+/** POST webinar/registrants/delete (webinars) */
+export interface DeleteRegistrantsRequest extends RequestBody {
+    email?: string;
+    meeting_id?: number | string;
+    registrant_id?: number | string;
+    registrant_ids?: Array<number | string>;
+    room?: string;
+}
+
+/** POST webinar/registrants/resend (webinars) */
+export interface ResendRegistrantEmailRequest extends RequestBody {
+    email?: string;
+    meeting_id?: number | string;
+    registrant_id?: number | string;
+    room?: string;
+}
+
+/** POST webinar/registrants/import (webinars) */
+export interface ImportRegistrantsRequest extends RequestBody {
+    contact_group_id?: number | string;
+    meeting_id?: number | string;
+    registrants?: WebinarRegistrantInput[];
+    room?: string;
+}
+
+/** POST webinar/registrants/export (webinars) */
+export interface ExportRegistrantsRequest extends RequestBody {
+    meeting_id?: number | string;
+    room?: string;
+}
+
+/** POST webinar/payments/list (webinars) */
+export interface ListWebinarPaymentsRequest extends RequestBody {
+    meeting_id?: number | string;
+    room?: string;
+}
+
+/** POST webinar/participants/list (webinars) */
+export interface ListParticipantsRequest extends RequestBody {
+    meeting_id?: number | string;
+    room?: string;
+}
+
+/** POST webinar/participants/add (webinars) */
+export interface AddParticipantRequest extends RequestBody {
+    email?: string;
+    id?: number | string;
+    initial_destination?: 'main' | 'backstage';
+    meeting_id?: number | string;
+    name: string;
+    notify?: boolean;
+    role: WebinarRole | string;
+    room?: string;
+}
+
+/** POST webinar/participants/update (webinars) */
+export interface UpdateParticipantRequest extends RequestBody {
+    email?: string;
+    initial_destination?: 'main' | 'backstage';
+    meeting_id?: number | string;
+    name?: string;
+    notify?: boolean;
+    participant_id?: number | string;
+    role?: WebinarRole | string;
+    room?: string;
+}
+
+/** POST webinar/participants/remove (webinars) */
+export interface RemoveParticipantRequest extends RequestBody {
+    email?: string;
+    meeting_id?: number | string;
+    notify?: boolean;
+    participant_id?: number | string;
+    room?: string;
 }
 
 /** POST api/v1.3/customer/meeting_analytics (analytics) */

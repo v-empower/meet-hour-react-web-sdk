@@ -3,11 +3,21 @@
 ## 2.1.0 - 2026-12-22
 
 ### Added
+- Webinar registration (portal PR v-empower/MeetHour-Dashboard-Laravel#1576): `viewRegistration`, `updateRegistration`,
+  `uploadRegistrationMedia`, `viewRegistrant`, `deleteRegistrants`, `resendRegistrantEmail`, `importRegistrants`,
+  `exportRegistrants` (CSV text) and `listWebinarPayments`; `scheduleWebinar` takes `registration` and `notify`.
+  Typed settings: `WebinarRegistrationSettings`, `WebinarRegistrationQuestion`, `WebinarLanding`, `WebinarPrice`
+  (major units), `WebinarReminderOffset`, `WebinarRegistrantInput`.
+- Webinar participants (portal PR #1581, available once it is deployed): `listParticipants`, `addParticipant`,
+  `updateParticipant`, `removeParticipant`.
+- File uploads: endpoints with file fields send `multipart/form-data` when a file (`Blob` / `File`, bytes or
+  `{ data, filename, contentType }`) is given, with nested fields in bracket notation; otherwise JSON.
+- Text responses: `exportRegistrants` returns the CSV body as a string; error answers still raise `MeetHourApiError`.
 - Meeting options `presentation_mode`, `share_audio`, `share_video` (`0 | 1`, optional) on `scheduleMeeting`,
   `editMeeting`, `editPersonalMeeting` and on `ScheduleMeetingType` / `EditMeetingType`; sent only when set (omitted on
   schedule = on, omitted on edit = unchanged). Needs portal PR v-empower/MeetHour-Dashboard-Laravel#1563; older servers
   ignore them.
-- `MeetHourClient`: a client for the whole public v1.2 API (101 endpoints from `spec/endpoints.json`), grouped by
+- `MeetHourClient`: a client for the whole public v1.2 API (114 endpoints from `spec/endpoints.json`), grouped by
   module (`client.meetings.scheduleMeeting(...)`) and flat (`client.scheduleMeeting(...)`).
 - Per-instance options: `baseUrl`, `apiVersion`, `timeout`, `accessToken`, `clientId`, `clientSecret`,
   `refreshToken`, and an injectable `transport`.

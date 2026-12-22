@@ -11,10 +11,13 @@ interface SpecEndpoint {
     auth: boolean;
     http: string;
     module: string;
+    multipart?: string[];
     name: string;
     optional: string[];
     path: string;
+    pending?: string;
     required: string[];
+    response?: string;
     versioned: boolean;
 }
 
@@ -24,8 +27,8 @@ const spec: { endpoints: SpecEndpoint[]; } = JSON.parse(
 describe('coverage of spec/endpoints.json', () => {
     const client = new MeetHourClient() as any;
 
-    it('lists 101 endpoints', () => {
-        expect(spec.endpoints.length).toBe(101);
+    it('lists 114 endpoints', () => {
+        expect(spec.endpoints.length).toBe(114);
         expect(Object.keys(ENDPOINTS).length).toBe(spec.endpoints.length);
     });
 
@@ -69,7 +72,10 @@ describe('coverage of spec/endpoints.json', () => {
             optional: ep.optional,
             path: ep.path,
             required: ep.required,
-            versioned: ep.versioned
+            versioned: ep.versioned,
+            ...ep.multipart ? { multipart: ep.multipart } : {},
+            ...ep.pending ? { pending: ep.pending } : {},
+            ...ep.response ? { response: ep.response } : {}
         });
     });
 });

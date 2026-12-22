@@ -6,9 +6,15 @@ export interface EndpointDefinition {
     auth: boolean;
     http: 'GET' | 'POST';
     module: ModuleName;
+    /** Fields sent as files: when one holds a file the request goes as multipart/form-data. */
+    multipart?: readonly string[];
     optional: readonly string[];
     path: string;
+    /** Set while the portal change behind the endpoint is not deployed yet. */
+    pending?: string;
     required: readonly string[];
+    /** 'text': the body is returned as a string (CSV), not decoded JSON. */
+    response?: 'text';
     versioned: boolean;
 }
 
@@ -202,7 +208,7 @@ export const ENDPOINTS = {
     saveVoiceClonePreference: { module: 'account', http: 'POST', path: 'customer/saveVoiceClonepreference', versioned: true, auth: true,
         required: ['voiceClone'], optional: [] },
     scheduleWebinar: { module: 'webinars', http: 'POST', path: 'webinar/schedule', versioned: true, auth: true,
-        required: ['startAt', 'endAt'], optional: ['room', 'meeting_id', 'topic', 'title', 'agenda', 'passcode', 'timezone', 'options', 'people', 'setup', 'visitorsToggleMode', 'videoSource', 'videoUrl', 'videoSecureId', 'durationSec', 'loop', 'waitingText', 'waitingVideoUrl', 'breakText', 'breakVideoUrl'] },
+        required: ['startAt', 'endAt'], optional: ['room', 'meeting_id', 'topic', 'title', 'agenda', 'passcode', 'timezone', 'options', 'people', 'setup', 'visitorsToggleMode', 'videoSource', 'videoUrl', 'videoSecureId', 'durationSec', 'loop', 'waitingText', 'waitingVideoUrl', 'breakText', 'breakVideoUrl', 'registration', 'notify'] },
     viewWebinar: { module: 'webinars', http: 'POST', path: 'webinar/view', versioned: true, auth: true,
         required: ['room'], optional: [] },
     listWebinars: { module: 'webinars', http: 'POST', path: 'webinar/list', versioned: true, auth: true,
@@ -215,6 +221,32 @@ export const ENDPOINTS = {
         required: ['room', 'email', 'first_name'], optional: ['last_name', 'phone', 'org', 'job_title', 'country', 'answers'] },
     listRegistrants: { module: 'webinars', http: 'POST', path: 'webinar/registrants/list', versioned: true, auth: true,
         required: ['room'], optional: ['search', 'limit', 'offset'] },
+    viewRegistration: { module: 'webinars', http: 'POST', path: 'webinar/registration/view', versioned: true, auth: true,
+        required: [], optional: ['room', 'meeting_id'] },
+    updateRegistration: { module: 'webinars', http: 'POST', path: 'webinar/registration/update', versioned: true, auth: true,
+        required: [], optional: ['room', 'meeting_id', 'mode', 'open', 'external_url', 'capacity', 'closes_at', 'fields', 'questions', 'highlights', 'show_speakers', 'show_host', 'show_seats_left', 'landing', 'price', 'reminders', 'remove_banner', 'banner'], multipart: ['banner'] },
+    uploadRegistrationMedia: { module: 'webinars', http: 'POST', path: 'webinar/registration/media', versioned: true, auth: true,
+        required: ['kind', 'file'], optional: ['room', 'meeting_id'], multipart: ['file'] },
+    viewRegistrant: { module: 'webinars', http: 'POST', path: 'webinar/registrants/view', versioned: true, auth: true,
+        required: [], optional: ['room', 'meeting_id', 'registrant_id', 'email'] },
+    deleteRegistrants: { module: 'webinars', http: 'POST', path: 'webinar/registrants/delete', versioned: true, auth: true,
+        required: [], optional: ['room', 'meeting_id', 'registrant_id', 'email', 'registrant_ids'] },
+    resendRegistrantEmail: { module: 'webinars', http: 'POST', path: 'webinar/registrants/resend', versioned: true, auth: true,
+        required: [], optional: ['room', 'meeting_id', 'registrant_id', 'email'] },
+    importRegistrants: { module: 'webinars', http: 'POST', path: 'webinar/registrants/import', versioned: true, auth: true,
+        required: [], optional: ['room', 'meeting_id', 'registrants', 'contact_group_id'] },
+    exportRegistrants: { module: 'webinars', http: 'POST', path: 'webinar/registrants/export', versioned: true, auth: true,
+        required: [], optional: ['room', 'meeting_id'], response: 'text' },
+    listWebinarPayments: { module: 'webinars', http: 'POST', path: 'webinar/payments/list', versioned: true, auth: true,
+        required: [], optional: ['room', 'meeting_id'] },
+    listParticipants: { module: 'webinars', http: 'POST', path: 'webinar/participants/list', versioned: true, auth: true,
+        required: [], optional: ['room', 'meeting_id'], pending: 'portal PR #1581' },
+    addParticipant: { module: 'webinars', http: 'POST', path: 'webinar/participants/add', versioned: true, auth: true,
+        required: ['name', 'role'], optional: ['room', 'meeting_id', 'email', 'initial_destination', 'id', 'notify'], pending: 'portal PR #1581' },
+    updateParticipant: { module: 'webinars', http: 'POST', path: 'webinar/participants/update', versioned: true, auth: true,
+        required: [], optional: ['room', 'meeting_id', 'participant_id', 'email', 'role', 'initial_destination', 'name', 'notify'], pending: 'portal PR #1581' },
+    removeParticipant: { module: 'webinars', http: 'POST', path: 'webinar/participants/remove', versioned: true, auth: true,
+        required: [], optional: ['room', 'meeting_id', 'participant_id', 'email', 'notify'], pending: 'portal PR #1581' },
     meetingAnalyticsV13: { module: 'analytics', http: 'POST', path: 'api/v1.3/customer/meeting_analytics', versioned: false, auth: true,
         required: ['meeting_id'], optional: ['date'] },
 } as const;
@@ -234,6 +266,6 @@ export const MODULE_METHODS = {
     storage: ['saveLiveStreamSettings', 'saveDefaultLiveStreamSettings', 'saveDropboxToken', 'saveOneDriveToken', 'saveDefaultStorage', 'oneDriveAuth', 'logoutCloudProviders'],
     recordings: ['listRecordings', 'deleteRecording', 'getRecording', 'listTranscriptions', 'viewTranscription', 'getTranscriptionQuota'],
     analytics: ['listAnalytics', 'usageAnalytics', 'meetingAnalytics', 'meetingFeedback', 'meetingAnalyticsV13'],
-    webinars: ['scheduleWebinar', 'viewWebinar', 'listWebinars', 'deleteWebinar', 'webinarToken', 'createRegistrant', 'listRegistrants'],
+    webinars: ['scheduleWebinar', 'viewWebinar', 'listWebinars', 'deleteWebinar', 'webinarToken', 'createRegistrant', 'listRegistrants', 'viewRegistration', 'updateRegistration', 'uploadRegistrationMedia', 'viewRegistrant', 'deleteRegistrants', 'resendRegistrantEmail', 'importRegistrants', 'exportRegistrants', 'listWebinarPayments', 'listParticipants', 'addParticipant', 'updateParticipant', 'removeParticipant'],
 } as const;
 
