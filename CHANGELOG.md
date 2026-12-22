@@ -41,6 +41,14 @@
   from `number` to `number[]`.
 - `API_BASE_URL` and the other constants stay in `src/constants`; the client keeps no module-level state.
 
+### Fixed
+- `login` / `refreshToken` reject with `MeetHourApiError` when the answer has no `access_token`: wrong credentials
+  come back as HTTP 200 with `{ "error": "invalid_grant", ... }`. The error keeps the status as received, takes its
+  message from `error_description`, `message` or `error`, and its `code` from `error` (e.g. `invalid_grant`).
+- `getTimezones` / `getCountries` send the Bearer token (the API answers 401 without a signed-in user).
+- `addContactsToGroup` / `removeContactsFromGroup`: `contact_id` is a list of contact IDs
+  (`Array<number | string> | number | string`); a single ID is sent as a one-item list.
+
 ### Deprecated
 - The static `ApiServices` default export and its methods (still working, same behaviour as 2.0.x), and the old
   names `getRefreshToken`, `userDetails`, `timezone`, `contactsList`, `recordingsList`.

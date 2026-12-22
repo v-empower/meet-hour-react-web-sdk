@@ -319,7 +319,7 @@ export class MeetHourClient {
             response = await this.send(name, payload);
         }
 
-        const error = errorFor(response.status, response.data);
+        const error = errorFor(response.status, response.data, name);
 
         if (error) {
             throw error;

@@ -294,6 +294,65 @@ describe('MeetHourClient', () => {
         expect(transport.calls[0].body).toEqual(expect.objectContaining({
             meeting_settings: { PRESENTATION_MODE: 0 }, options: [ 'SHARE_AUDIO' ] }));
     });
+
+    it('TC27 login rejects HTTP 200 invalid_grant (no access_token) with the status as received', async () => {
+        const body = { error: 'invalid_grant', error_description: 'The user credentials were incorrect.',
+            message: 'The user credentials were incorrect.' };
+        const client = new MeetHourClient({ clientId: 'c', clientSecret: 's', transport: fakeTransport(ok(body)) });
+
+        await expect(client.login({ password: 'wrong', username: 'u@example.test' })).rejects.toMatchObject({
+            body,
+            code: 'invalid_grant',
+            message: 'The user credentials were incorrect.',
+            name: 'MeetHourApiError',
+            status: 200
+        });
+        expect(client.accessToken).toBeUndefined();
+    });
+
+    it('TC28 refreshToken rejects an answer without access_token', async () => {
+        const client = new MeetHourClient({ accessToken: 'OLD', clientId: 'c', clientSecret: 's', refreshToken: 'RT',
+            transport: fakeTransport(ok({ error: 'invalid_request' })) });
+
+        await expect(client.refreshToken()).rejects.toMatchObject({ code: 'invalid_request', message: 'invalid_request',
+            status: 200 });
+        await expect(new MeetHourClient({ clientId: 'c', clientSecret: 's', refreshToken: 'RT',
+            transport: fakeTransport(ok({})) }).refreshToken()).rejects.toMatchObject({
+            message: 'No access_token in the response', status: 200 });
+        expect(client.accessToken).toBe('OLD');
+    });
+
+    it('TC29 login rejects HTTP 401 invalid_client with error_description', async () => {
+        const client = new MeetHourClient({ clientId: 'c', clientSecret: 'bad', transport: fakeTransport({
+            data: { error: 'invalid_client', error_description: 'Client authentication failed',
+                message: 'Client authentication failed' },
+            status: 401 }) });
+
+        await expect(client.login({ password: 'p', username: 'u' })).rejects.toMatchObject({
+            code: 'invalid_client', message: 'Client authentication failed', status: 401 });
+    });
+
+    it('TC35 getTimezones and getCountries send the Bearer token', async () => {
+        const transport = fakeTransport(ok());
+        const client = new MeetHourClient({ accessToken: 'tok', transport });
+
+        await client.getTimezones();
+        await client.utility.getCountries();
+        expect(transport.calls.map(c => [ c.url, c.headers.Authorization ])).toEqual([
+            [ 'https://api.meethour.io/api/v1.2/getTimezone', 'Bearer tok' ],
+            [ 'https://api.meethour.io/api/v1.2/getCountrylist', 'Bearer tok' ]
+        ]);
+    });
+
+    it('TC36 addContactsToGroup / removeContactsFromGroup send contact_id as a list', async () => {
+        const transport = fakeTransport(ok());
+        const client = new MeetHourClient({ accessToken: 't', transport });
+
+        await client.addContactsToGroup({ contact_id: [ 1, 2, 3 ], group_id: 9 });
+        await client.contacts.removeContactsFromGroup({ contact_id: 4, group_id: 9 });
+        expect(transport.calls[0].body).toEqual({ contact_id: [ 1, 2, 3 ], group_id: 9 });
+        expect(transport.calls[1].body).toEqual({ contact_id: [ 4 ], group_id: 9 });
+    });
 });
 
 describe('ApiServices (2.0.x static API, deprecated)', () => {

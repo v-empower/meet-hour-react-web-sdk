@@ -593,13 +593,13 @@ export interface SaveDefaultStorageRequest extends RequestBody {
 
 /** POST customer/addmultiplecontactstogroup (contacts) */
 export interface AddContactsToGroupRequest extends RequestBody {
-    contact_id: number | string;
+    contact_id: Array<number | string> | number | string;
     group_id: number | string;
 }
 
 /** POST customer/removemultiplecontactsfromgroup (contacts) */
 export interface RemoveContactsFromGroupRequest extends RequestBody {
-    contact_id: number | string;
+    contact_id: Array<number | string> | number | string;
     group_id: number | string;
 }
 

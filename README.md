@@ -164,7 +164,7 @@ await client.meetings.scheduleMeeting({ ...meeting, presentation_mode: 1, share_
 
 | Error | When | Fields |
 |---|---|---|
-| `MeetHourApiError` | HTTP >= 400, or HTTP 200 with `success: false` | `status`, `code`, `message`, `errors`, `body` |
+| `MeetHourApiError` | HTTP >= 400, HTTP 200 with `success: false`, or a `login` / `refreshToken` answer without `access_token` (wrong credentials: HTTP 200 `invalid_grant`, kept as `status` 200, `code` `invalid_grant`) | `status`, `code`, `message`, `errors`, `body` |
 | `MeetHourValidationError` (extends `MeetHourApiError`) | a required field is missing; nothing is sent | `missing`, `errors`, `status = 0` |
 | `MeetHourNetworkError` | no HTTP answer (DNS, connection, timeout) | `message`, `originalError` / `cause` |
 
