@@ -40,6 +40,16 @@ describe('coverage of spec/endpoints.json', () => {
         });
     });
 
+    it('no longer lists visitors-mode fields on meetings (portal #1579); webinar audience settings stay', () => {
+        const removed = [ 'enable_visitors_mode', 'visitors_toggle_mode', 'visitors_auto_promote' ];
+
+        [ ENDPOINTS.scheduleMeeting, ENDPOINTS.editMeeting ].forEach(def => {
+            removed.forEach(field => expect([ ...def.optional, ...def.required ]).not.toContain(field));
+        });
+        expect(ENDPOINTS.editMeeting.optional).toContain('allow_join_before_host');
+        expect(ENDPOINTS.scheduleWebinar.optional).toContain('visitorsToggleMode');
+    });
+
     it.each(spec.endpoints.map(e => [ e.name, e ]))('%s has a flat and a grouped method', (_name, e) => {
         const ep = e as SpecEndpoint;
 

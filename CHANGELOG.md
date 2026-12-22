@@ -30,6 +30,10 @@
 - CI matrix: Node 22 and 26 × React 17, 18 and 19 (lint, build, server-entry load check, Jest).
 
 ### Changed
+- Visitors mode removed from meetings (portal PR v-empower/MeetHour-Dashboard-Laravel#1579): `enable_visitors_mode`,
+  `visitors_toggle_mode` and `visitors_auto_promote` are no longer in the `scheduleMeeting` / `editMeeting` request
+  types; the API accepts and ignores them. They were never in a released type, so nothing is deprecated.
+  `allow_join_before_host` and webinar `setup.visitors` / `visitorsToggleMode` are unchanged.
 - Built with the latest toolchain: TypeScript 6.0, Jest 30; component tests no longer use enzyme, so they run on
   React 17, 18 and 19.
 - Lint: ESLint 9 with a flat `eslint.config.js` (`typescript-eslint` 8, `@stylistic/eslint-plugin` 6,
