@@ -1,5 +1,7 @@
 import EventEmitter from 'events';
 
+import { MeetHourCommandName } from './MeetHourEvents';
+
 export default interface IMeetHourExternalApi extends EventEmitter {
 
     /**
@@ -31,7 +33,7 @@ export default interface IMeetHourExternalApi extends EventEmitter {
      * Executes command.
      */
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    executeCommand: (name: string, ...args: any[] | undefined[]) => void;
+    executeCommand: (name: MeetHourCommandName | string, ...args: any[] | undefined[]) => void;
 
     /**
      * Executes commands.
@@ -128,7 +130,7 @@ export default interface IMeetHourExternalApi extends EventEmitter {
     /**
      * Returns whether the device change is available.
      */
-    isDeviceChangeAvailable: () => Promise<boolean>;
+    isDeviceChangeAvailable: (deviceType?: string) => Promise<boolean>;
 
     /**
      * Returns whether the device list is available.
@@ -164,6 +166,11 @@ export default interface IMeetHourExternalApi extends EventEmitter {
      * Returns the audio mute status.
      */
     isVideoMuted: () => Promise<boolean>;
+
+    /**
+     * Returns the breakout rooms of the conference.
+     */
+    listBreakoutRooms: () => Promise<object>;
 
     /**
      * Pins a participant's video on to the stage view.

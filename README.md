@@ -34,322 +34,262 @@ https://www.npmjs.com/package/meet-hour-react-web-sdk
 
 ## Install
 
-```
+```bash
 npm install meet-hour-react-web-sdk
-
-import ApiServices from "meet-hour-react-web-sdk";
-
 ```
 
-### Steps to Integrate
-1. Hit the login API (Details mentioned below)
-2. Hit the schedule a Meeting API (Details mentioned below)
-3. Hit the Generate JWT API (Details mentioned below) - To join as Moderator.
-4. Use Component <MeetHourMeeting> to show the conference page.
+> ### ⚠️ Keep the client secret on your backend
+> `clientSecret`, `login()` and `refreshToken()` need your OAuth client secret. **Never put the
+> client secret (or a user's password) in browser code**: anyone can read it from your bundle.
+> Call `login` from your server (Node/Express: `meet-hour-react-web-sdk/server`), then give the
+> browser only a short-lived access token or the meeting JWT it needs.
 
-### API End Points Supported
+## Quick start
 
-Important points:
-=> Instead of '{version}', you to pass our latest version whenever you call the given functions. Currently we are using v1.2 Same version applies to the below calls.
-=> In the token section, you need to pass the received access token which is received when login api is hit, for making further api calls.
-=> You can make API calls by passing required properties only. But, to meet special requirements you can pass the rest properties, according to your need. For more details go to https://docs.v-empower.com/docs/MeetHour-API then click on APIS section to get all the information related to each api call.
+### Backend (Node / Express)
 
-1. To Get Access Token Endpoint : => https://docs.v-empower.com/docs/MeetHour-API/a44a7d7669f91-user-login-get-access-token
+```ts
+import express from 'express';
+import { MeetHourClient, verifySignature, parseEvent } from 'meet-hour-react-web-sdk/server';
 
-    ```
-        ApiServices.login({
-                grant_type, client_id, client_secret, username, password
-            });
-    ```
-   => You have to pass respective values in the argument section. Hence, to get desired response.
+const meethour = new MeetHourClient({
+    clientId: process.env.MEETHOUR_CLIENT_ID,
+    clientSecret: process.env.MEETHOUR_CLIENT_SECRET
+});
 
-2. To schedule a meeting: => https://docs.v-empower.com/docs/MeetHour-API/2de4b757a6312-meeting-schedule-meeting
+await meethour.login({ username: process.env.MEETHOUR_USERNAME!, password: process.env.MEETHOUR_PASSWORD! });
 
-    ```
-        ApiServices. scheduleMeeting(token: string, body: ScheduleMeetingType)
+const app = express();
 
-            type ScheduleMeetingType {
-                    agenda?: string;
-                    attend?:
-                        | Array<number>
-                        | Array<UserObjectType>
-                        | Array<UserObjectType | number>;
-                    default_recording_storage?: string;
-                    duration_hr?: number;
-                    duration_min?: number;
-                    enable_pre_registration?: number;
-                    endBy?: string;
-                    end_date_time?: string;
-                    end_times?: number;
-                    groups?: Array<number | string>;
-                    hostusers?:
-                        | Array<number>
-                        | Array<UserObjectType>
-                        | Array<UserObjectType | number>;
-                    instructions?: string;
-                    is_recurring?: number;
-                    is_show_portal?: number;
-                    meeting_agenda?: string;
-                    meeting_date: string;
-                    meeting_meridiem: string;
-                    meeting_name: string;
-                    meeting_time: string;
-                    meeting_topic?: string;
-                    monthlyBy?: string;
-                    monthlyByDay?: string;
-                    monthlyByWeekday?: string;
-                    monthlyByWeekdayIndex?: string;
-                    options?: Array<string>;
-                    passcode: string;
-                    recurring_type?: string;
-                    repeat_interval?: number;
-                    send_calendar_invite?: number;
-                    timezone: string;
-                    weeklyWeekDays?: number;
-                };
+app.post('/api/meetings', express.json(), async (req, res) => {
+    const meeting = await meethour.meetings.scheduleMeeting({
+        meeting_name: 'Weekly sync',
+        passcode: '123456',
+        meeting_date: '2026-12-30',
+        meeting_time: '10:00',
+        meeting_meridiem: 'AM',
+        duration_hr: 1,
+        duration_min: 0,
+        timezone: 'Asia/Kolkata'
+    });
+    const { jwt } = await meethour.generateJwt({ meeting_id: meeting.data.meeting_id });
 
+    res.json({ meetingId: meeting.data.meeting_id, jwt });
+});
 
-        type UserObjectType {
-                email?: string;
-                first_name?: string;
-                last_name?: string;
-            }
-    ```
+// Webhooks: verify the X-Signature header against the raw body.
+app.post('/webhooks/meethour', express.raw({ type: 'application/json' }), (req, res) => {
+    if (!verifySignature(req.body, req.header('X-Signature'), process.env.MEETHOUR_WEBHOOK_SECRET!)) {
+        return res.sendStatus(401);
+    }
+    const event = parseEvent(req.body); // { event_type, event_id, timestamp, data }
 
-3. To Generate JWT Token Endpoint => https://docs.v-empower.com/docs/MeetHour-API/b7e3d0ab3906f-generate-jwt
-    
-    ```
-        ApiServices.generateJwt(token: string, body: GenerateJwtType)
+    if (event.event_type === 'save_meeting_recording') { /* ... */ }
+    res.sendStatus(200);
+});
+```
 
-       type GenerateJwtType {
-                config?: {
-                disableDeepLinking?: string;
-                dropboxappKey?: string;
-                dropboxredirectURI?: string;
-                enableClosePage?: string;
-                enableWelcomePage?: string;
-                fileRecordingsEnabled?: boolean;
-                liveStreamingEnabled?: boolean;
-                p2penabled?: boolean;
-                requireDisplayName?: string;
-                resolution?: number;
-                startAudioMuted?: number;
-                videoheightideal?: number;
-                videoheightmax?: number;
-                videoheightmin?: number;
-                videowidthideal?: number;
-                videowidthmax?: number;
-                videowidthmin?: number;
-                };
-                contact_id?: number;
-                meeting_id: string;
-                ui_config?: {
-                ANDROID_APP_PACKAGE?: string;
-                APP_NAME?: string;
-                APP_SCHEME?: string;
-                BRAND_WATERMARK_BACKGROUND?: string;
-                DEFAULT_LOGO_URL?: string;
-                ENABLE_MOBILE_BROWSER?: string;
-                HIDE_DEEP_LINKING_LOGO?: string;
-                MEET_HOUR_WATERMARK_LINK?: string;
-                MOBILE_APP_PROMO?: string;
-                MOBILE_DOWNLOAD_LINK_ANDROID?: string;
-                MOBILE_DOWNLOAD_LINK_IOS?: string;
-                NATIVE_APP_NAME?: string;
-                PROVIDER_NAME?: string;
-                SHOW_MEET_HOUR_WATERMARK?: string;
-                disablePrejoinFooter?: string;
-                disablePrejoinHeader?: string;
-                toolbar_buttons?: Array<string>;
-                };
-            };
-    ```
+The `/server` entry has no React or DOM imports and is built as CommonJS, so it works with
+`require` and `import` in Node 16+.
 
+### Browser (React)
 
-4. To fetch User Details: => https://docs.v-empower.com/docs/MeetHour-API/ff9d0e37d9191-user-details
+```tsx
+import { MeetHourClient, MeetHourMeeting, MeetHourApiError } from 'meet-hour-react-web-sdk';
 
-    ```
-        ApiServices.userDetails(token: string)
-    ```
+// accessToken comes from your backend, never from login() in the browser.
+const client = new MeetHourClient({ accessToken });
 
-5. To fetch access Token using Refresh Token: => https://docs.v-empower.com/docs/MeetHour-API/d851be1af9804-get-access-token-using-refresh-token
+try {
+    const upcoming = await client.meetings.upcomingMeetings({ limit: 10, page: 1 });
+} catch (e) {
+    if (e instanceof MeetHourApiError) console.error(e.status, e.code, e.message, e.errors);
+}
 
-    ```
-        ApiServices.getRefreshToken(token: string, body: RefreshTokenType)
+<MeetHourMeeting
+    apiKey={apiKey}          // Developers page
+    roomName={meetingId}
+    jwt={jwtFromBackend}     // generateJwt (moderator) or webinarToken (webinar role)
+    themeMode="dark"
+    onVideoConferenceJoined={e => console.log('joined', e)}
+    eventHandlers={{ participantLeft: e => console.log('left', e) }}
+/>;
+```
 
-        type RefreshTokenType {
-                client_id: string;
-                client_secret: string;
-                grant_type: string;
-                refresh_token: string;
-        }
-    ```
+## Client
 
-6. To add a contact in Meet Hour database: => https://docs.v-empower.com/docs/MeetHour-API/bd1e416413e8c-add-contact
+```ts
+new MeetHourClient({
+    baseUrl: 'https://api.meethour.io', // default
+    apiVersion: 'v1.2',                  // default
+    timeout: 30000,                      // ms, default
+    accessToken,                         // Bearer token
+    clientId, clientSecret, refreshToken, // backend only: login / refresh / auto-refresh
+    transport                            // optional custom HTTP transport (default axios)
+});
+```
 
-    ```
-        ApiServices.addContact(token: string, body: AddContactType)
+- All state is per instance: create one client per user or tenant.
+- `login()` / `refreshToken()` store the returned `access_token` and `refresh_token` on the client.
+- On HTTP 401, when a refresh token and client credentials are set, the client refreshes once and
+  retries the call once.
+- Every method takes a typed request object (`ScheduleMeetingRequest`, ...). Required fields are
+  checked before sending; unknown extra keys are sent as-is, so new API fields work without an SDK release.
+- Methods resolve with the decoded JSON body.
+- `client.call(name, body)` calls any endpoint by its name in `spec/endpoints.json`.
 
-        type AddContactType {
-                country_code?: string;
-                email: string;
-                firstname: string;
-                image?: string;
-                is_show_portal?: boolean;
-                lastname?: string;
-                phone?: string;
-            }
-    ```
+### Errors
 
-7. To get Timezones of various countries: => https://docs.v-empower.com/docs/MeetHour-API/c688c29bce9b9-timezone-list
+| Error | When | Fields |
+|---|---|---|
+| `MeetHourApiError` | HTTP >= 400, or HTTP 200 with `success: false` | `status`, `code`, `message`, `errors`, `body` |
+| `MeetHourValidationError` (extends `MeetHourApiError`) | a required field is missing; nothing is sent | `missing`, `errors`, `status = 0` |
+| `MeetHourNetworkError` | no HTTP answer (DNS, connection, timeout) | `message`, `originalError` / `cause` |
 
-    ```
-        ApiServices.timezone(token: string)
+## API methods
 
-    ```
+Every endpoint of the public v1.2 API (`spec/endpoints.json`, 111 endpoints). Each one is
+reachable grouped (`client.meetings.scheduleMeeting(body)`) and flat (`client.scheduleMeeting(body)`).
 
-8. To get list of all the contacts in your Meet Hour account: => https://api.meethour.io/api/{version}/customer/contacts
+| Module | Method (grouped: `client.<module>.<method>`, flat: `client.<method>`) | HTTP | Path | Required fields |
+|---|---|---|---|---|
+| `auth` | `login` | POST | `/oauth/token` | `client_id`, `client_secret`, `username`, `password` |
+| `auth` | `refreshToken` | POST | `/oauth/token` | `client_id`, `client_secret`, `refresh_token` |
+| `auth` | `register` | POST | `/api/{version}/register` | `country`, `country_code`, `email`, `mobile`, `name`, `password`, `timezone` |
+| `auth` | `socialLogin` | POST | `/api/{version}/social_login` | `device_token`, `device_type`, `email`, `login_by`, `name`, `social_unique_id` |
+| `meetings` | `generateJwt` | POST | `/api/{version}/getjwt` | `meeting_id` |
+| `auth` | `forgotPassword` | POST | `/api/{version}/forgotpassword` | `client_id`, `client_secret`, `email` |
+| `account` | `getUserDetailsFromToken` | GET | `/api/{version}/userdetails` | — |
+| `utility` | `getCountries` | POST | `/api/{version}/getCountrylist` | — |
+| `utility` | `getTimezones` | POST | `/api/{version}/getTimezone` | — |
+| `account` | `getDashboard` | POST | `/api/{version}/customer/dashboard` | — |
+| `account` | `changePassword` | POST | `/api/{version}/customer/changepassword` | `connewpwd`, `cpwd`, `newpwd` |
+| `account` | `editProfile` | POST | `/api/{version}/customer/editprofile` | `email`, `mobile`, `name` |
+| `contacts` | `addContact` | POST | `/api/{version}/customer/addcontact` | `email`, `firstname` |
+| `contacts` | `editContact` | POST | `/api/{version}/customer/editcontact` | `contact_id`, `email`, `firstname` |
+| `contacts` | `deleteContact` | POST | `/api/{version}/customer/deletecontact` | `contact_id` |
+| `contacts` | `addGroup` | POST | `/api/{version}/customer/addgroup` | `name` |
+| `contacts` | `editGroup` | POST | `/api/{version}/customer/editgroup` | `group_id`, `name` |
+| `contacts` | `deleteGroup` | POST | `/api/{version}/customer/deletegroup` | `group_id` |
+| `contacts` | `listGroups` | POST | `/api/{version}/customer/groups` | — |
+| `contacts` | `listContacts` | POST | `/api/{version}/customer/contacts` | — |
+| `contacts` | `addContactToGroup` | POST | `/api/{version}/customer/addcontacttogroup` | `contact_id`, `group_id` |
+| `contacts` | `listGroupContacts` | POST | `/api/{version}/customer/groupcontacts` | `group_id` |
+| `hosts` | `addHost` | POST | `/api/{version}/customer/addhost` | `subscription_id`, `usercontact_id` |
+| `hosts` | `editHost` | POST | `/api/{version}/customer/edithost` | `host_id`, `usercontact_id` |
+| `hosts` | `deleteHost` | POST | `/api/{version}/customer/deletehost` | `host_id` |
+| `hosts` | `listHosts` | POST | `/api/{version}/customer/hosts` | — |
+| `hosts` | `listHostPermissions` | POST | `/api/{version}/customer/hostpermissions` | — |
+| `hosts` | `saveHostPermissions` | POST | `/api/{version}/customer/savehostpermissions` | `host_id` |
+| `hosts` | `getHostPermissions` | POST | `/api/{version}/customer/gethostpermissions` | `host_id` |
+| `account` | `getUserDetails` | POST | `/api/{version}/customer/user_details` | — |
+| `account` | `setThemeMode` | POST | `/api/{version}/customer/theme_mode` | `theme_mode` |
+| `account` | `getParallelMeetings` | POST | `/api/{version}/customer/parallelmeeting` | — |
+| `meetings` | `upcomingMeetings` | POST | `/api/{version}/meeting/upcomingmeetings` | — |
+| `meetings` | `completedMeetings` | POST | `/api/{version}/meeting/completedmeetings` | — |
+| `meetings` | `missedMeetings` | POST | `/api/{version}/meeting/missedmeetings` | — |
+| `meetings` | `personalRoom` | POST | `/api/{version}/meeting/personalroom` | — |
+| `meetings` | `deleteMeeting` | POST | `/api/{version}/meeting/deletemeeting` | `meeting_id` |
+| `contacts` | `searchContacts` | POST | `/api/{version}/meeting/getContactSearch` | `search_string` |
+| `meetings` | `removeAttendee` | POST | `/api/{version}/meeting/removeAttendeeMeeting` | `id` |
+| `meetings` | `scheduleMeeting` | POST | `/api/{version}/meeting/schedulemeeting` | `duration_hr`, `duration_min`, `meeting_date`, `meeting_meridiem`, `meeting_name`, `meeting_time`, `passcode`, `timezone` |
+| `meetings` | `editMeeting` | POST | `/api/{version}/meeting/editmeeting` | `duration_hr`, `duration_min`, `meeting_date`, `meeting_id`, `meeting_meridiem`, `meeting_time`, `timezone` |
+| `meetings` | `viewMeeting` | POST | `/api/{version}/meeting/viewmeeting` | `meeting_id` |
+| `subscriptions` | `mySubscription` | POST | `/api/{version}/subscription/mysubscription` | — |
+| `subscriptions` | `cancelSubscription` | POST | `/api/{version}/subscription/cancelSubscription` | — |
+| `subscriptions` | `resumeSubscription` | POST | `/api/{version}/subscription/resumeSubscription` | — |
+| `subscriptions` | `refundPreview` | POST | `/api/{version}/subscription/refundPreview` | — |
+| `subscriptions` | `pauseSubscription` | POST | `/api/{version}/subscription/pauseSubscription` | `months` |
+| `subscriptions` | `cancelScheduledChange` | POST | `/api/{version}/subscription/cancelScheduledChange` | — |
+| `subscriptions` | `updateLicenceQuantity` | POST | `/api/{version}/subscription/updateLicenceQty` | — |
+| `subscriptions` | `updateSubscription` | POST | `/api/{version}/subscription/updateSubscription` | — |
+| `meetings` | `totalParticipants` | POST | `/api/{version}/meeting/totalparticipants` | — |
+| `account` | `getCurrentSubscriptionFeatures` | POST | `/api/{version}/customer/currentSubscriptionFeatures` | — |
+| `notifications` | `saveNotificationSettings` | POST | `/api/{version}/customer/notifications` | `email_notification`, `participant_notify_email`, `push_notification`, `sms_notification` |
+| `recordings` | `getRecordingSettings` | POST | `/api/{version}/customer/recordsettings` | `meeting_id` |
+| `storage` | `getLiveStreamSettings` | POST | `/api/{version}/customer/livestreamsettings` | `meeting_id` |
+| `storage` | `saveLiveStreamSettings` | POST | `/api/{version}/customer/savelivestreamsettings` | — |
+| `storage` | `saveDefaultLiveStreamSettings` | POST | `/api/{version}/customer/default_livestream_settings` | — |
+| `storage` | `saveDropboxToken` | POST | `/api/{version}/customer/savedropboxtoken` | `dropbox_token`, `expires`, `meeting_id`, `refresh_token` |
+| `storage` | `saveOneDriveToken` | POST | `/api/{version}/customer/saveonedrivetoken` | `expires_in`, `meeting_id`, `onedrive_token`, `refresh_token` |
+| `meetings` | `moderatorOptions` | POST | `/api/{version}/meeting/moderatoroptions` | `meeting_id` |
+| `meetings` | `archiveMeeting` | POST | `/api/{version}/meeting/archivemeeting` | `id` |
+| `meetings` | `archivedMeetings` | POST | `/api/{version}/meeting/archivmeetinglist` | — |
+| `meetings` | `editPersonalMeeting` | POST | `/api/{version}/meeting/editpersonal_meeting` | `id`, `meeting_description`, `meeting_id`, `meeting_name`, `meeting_password` |
+| `meetings` | `cancelMeeting` | POST | `/api/{version}/meeting/cancelmeeting` | `meeting_id` |
+| `meetings` | `updateOccurrence` | POST | `/api/{version}/meeting/update-occurrence` | `meeting_date`, `meeting_id`, `meeting_meridiem`, `meeting_time`, `occurrence_id`, `timezone` |
+| `meetings` | `deleteOccurrence` | POST | `/api/{version}/meeting/delete-meeting-occurrence` | — |
+| `recordings` | `listRecordings` | POST | `/api/{version}/customer/videorecordinglist` | — |
+| `recordings` | `deleteRecording` | POST | `/api/{version}/customer/deleterecording` | `recording_id` |
+| `account` | `convertToFreeAccount` | POST | `/api/{version}/customer/convert_to_free_account` | — |
+| `storage` | `saveDefaultStorage` | POST | `/api/{version}/customer/save_default_storage` | `default_recording_storage` |
+| `contacts` | `addContactsToGroup` | POST | `/api/{version}/customer/addmultiplecontactstogroup` | `contact_id`, `group_id` |
+| `contacts` | `removeContactsFromGroup` | POST | `/api/{version}/customer/removemultiplecontactsfromgroup` | `contact_id`, `group_id` |
+| `contacts` | `importGroupContacts` | POST | `/api/{version}/customer/importgroupcontacts` | `group_id` |
+| `account` | `getAvailableFeatures` | POST | `/api/{version}/customer/available_features` | — |
+| `account` | `deleteAccount` | POST | `/api/{version}/customer/delete_account` | `email` |
+| `recordings` | `getRecording` | POST | `/api/{version}/customer/getsinglerecording` | `recording_id` |
+| `account` | `sendEmailVerification` | POST | `/api/{version}/customer/sendemailverification` | — |
+| `account` | `sendSmsVerificationCode` | POST | `/api/{version}/customer/sendsmsverificationcode` | `country_code`, `mobile` |
+| `account` | `verifySmsVerificationCode` | POST | `/api/{version}/customer/verifysmsverificationcode` | `verification_code` |
+| `analytics` | `listAnalytics` | POST | `/api/{version}/customer/analytics` | — |
+| `notifications` | `notificationCentre` | POST | `/api/{version}/customer/notification_centre` | — |
+| `notifications` | `markNotificationsRead` | POST | `/api/{version}/customer/notification_centre/read` | `ids` |
+| `notifications` | `registerDevice` | POST | `/api/{version}/customer/notification_centre/device` | `token` |
+| `analytics` | `usageAnalytics` | POST | `/api/{version}/customer/usage_analytics` | — |
+| `analytics` | `meetingAnalytics` | POST | `/api/{version}/customer/meeting_analytics` | `meeting_id` |
+| `analytics` | `meetingFeedback` | POST | `/api/{version}/customer/meeting_feedback` | — |
+| `utility` | `getAllFeatures` | POST | `/api/{version}/all-features` | — |
+| `recordings` | `listTranscriptions` | POST | `/api/{version}/customer/transcriptionslist` | — |
+| `recordings` | `viewTranscription` | POST | `/api/{version}/customer/viewtranscription` | `transcription_id` |
+| `recordings` | `getTranscriptionQuota` | POST | `/api/{version}/customer/transcriptionquota` | — |
+| `account` | `saveLanguagePreference` | POST | `/api/{version}/customer/save_language_preference` | `language` |
+| `account` | `getLanguages` | POST | `/api/{version}/customer/getLanguages` | — |
+| `subscriptions` | `listUserSubscriptions` | POST | `/api/{version}/customer/list_user_subcriptions` | — |
+| `subscriptions` | `switchSubscription` | POST | `/api/{version}/customer/switch-subscription` | `subscription_id` |
+| `meetings` | `changeMeetingSubscription` | POST | `/api/{version}/meeting/changeSubscription` | `meeting_id`, `subscription_id` |
+| `subscriptions` | `defaultSubscriptionMeetingInvitation` | POST | `/api/{version}/customer/default-subscription-meeting-invitation` | `subscription_id` |
+| `meetings` | `addParticipants` | POST | `/api/{version}/meeting/add-participants-to-meeting` | `meeting_id`, `participants` |
+| `contacts` | `copyContacts` | POST | `/api/{version}/customer/copymultiplecontacts` | — |
+| `contacts` | `moveContacts` | POST | `/api/{version}/customer/movemultiplecontacts` | — |
+| `contacts` | `assignContacts` | POST | `/api/{version}/customer/assign_contacts` | — |
+| `storage` | `oneDriveAuth` | POST | `/api/{version}/customer/onedriveauth` | `code`, `code_verifier`, `grant_type`, `redirect_uri`, `refresh_token` |
+| `storage` | `logoutCloudProviders` | POST | `/api/{version}/customer/logoutCloudProviders` | `provider` |
+| `account` | `saveVoiceClonePreference` | POST | `/api/{version}/customer/saveVoiceClonepreference` | `voiceClone` |
+| `webinars` | `scheduleWebinar` | POST | `/api/{version}/webinar/schedule` | `startAt`, `endAt` |
+| `webinars` | `viewWebinar` | POST | `/api/{version}/webinar/view` | `room` |
+| `webinars` | `listWebinars` | POST | `/api/{version}/webinar/list` | — |
+| `webinars` | `deleteWebinar` | POST | `/api/{version}/webinar/delete` | `room` |
+| `webinars` | `webinarToken` | POST | `/api/{version}/webinar/token` | `room` |
+| `webinars` | `createRegistrant` | POST | `/api/{version}/webinar/registrants/create` | `room`, `email`, `first_name` |
+| `webinars` | `listRegistrants` | POST | `/api/{version}/webinar/registrants/list` | `room` |
+| `analytics` | `meetingAnalyticsV13` | POST | `/api/v1.3/customer/meeting_analytics` | `meeting_id` |
 
-    ```
-        ApiServices.contactsList(token: string, body: ContactsType)
+## Migrating from 2.0.x
 
-        type ContactsType {
-                exclude_hosts: number;
-                limit: number;
-                page: number;
-            }
+Nothing breaks: the default export `ApiServices` and its static methods (`ApiServices.scheduleMeeting(token, body)`, ...)
+still work, marked deprecated. They keep the 2.0.x behaviour of logging failures and resolving `undefined`.
+New code should use `MeetHourClient`, which throws typed errors instead.
 
-    ```
-
-9. To make changes in the existing contact details: => https://docs.v-empower.com/docs/MeetHour-API/28cae9187d215-edit-contact
-
-       ```
-        ApiServices.editContact(token: string, body: EditContactType)
-
-        type EditContactType {
-                contact_id: number;
-                country_code: string;
-                email: string;
-                firstname: string;
-                image: string;
-                is_show_portal: boolean;
-                lastname: string;
-                phone: string;
-            }
-
-        ``` 
-
-10. To get Upcoming Meetings: => https://docs.v-empower.com/docs/MeetHour-API/31df88388416d-upcoming-meetings
-
-    ```
-        ApiServices.upcomingMeetings(token: string, body: {
-            limit: number;
-            page: number;
-        })
-    ```
-
-11. To archive a meeting: => https://docs.v-empower.com/docs/MeetHour-API/1dd64523cc6bf-archive-meeting
-
-    ```
-        ApiServices.archiveMeeting(
-                token: string,
-                body: {
-                    id?: number;
-            })
-    ```
-
-12. To get the details of a missed meeting: => https://docs.v-empower.com/docs/MeetHour-API/92998e2dda102-missed-meetings
-
-    ```
-        ApiServices.missedMeetings(
-            token: string,
-            body: {
-                limit: number;
-                page: number;
-            })
-    ```
-
-13. To get completed meetings: => https://docs.v-empower.com/docs/MeetHour-API/aa9ef6a678250-completed-meetings
-
-    ```
-        ApiServices.completedMeetings(
-            token: string,
-            body: {
-            limit: number;
-            page: number;
-            })
-    ```
-
-14. To edit an existing meeting: => https://docs.v-empower.com/docs/MeetHour-API/5dedde36380b4-meeting-edit-meeting
-
-    ```
-        ApiServices.editMeeting(token: string, body: EditMeetingType)
-
-        type EditMeeting {
-            agenda?: string;
-            attend?:
-                | Array<number>
-                | Array<UserObjectType>
-                | Array<number & UserObjectType>;
-            duration_hr?: number;
-            duration_min?: number;
-            enable_pre_registration?: number;
-            endBy?: string;
-            end_date_time?: string;
-            groups?: Array<number>;
-            hostusers?:
-                | Array<number>
-                | Array<UserObjectType>
-                | Array<number & UserObjectType>;
-            instructions?: string;
-            is_recurring?: number;
-            is_show_portal?: number;
-            meeting_agenda?: string;
-            meeting_date?: string;
-            meeting_id: string;
-            meeting_meridiem?: string;
-            meeting_name?: string;
-            meeting_time?: string;
-            meeting_topic?: string;
-            old_attend?:
-                | Array<number>
-                | Array<UserObjectType>
-                | Array<number & UserObjectType>;
-            options?: Array<string>;
-            passcode?: string;
-            recurring_type?: string;
-            repeat_interval?: number;
-            timezone?: string;
-        }
-
-        type UserObjectType {
-            email?: string;
-            first_name?: string;
-            last_name?: string;
-        }
-    ```
-
-15. To view a meeting: => https://docs.v-empower.com/docs/MeetHour-API/7e9a0a1e0da7f-meeting-view-meeting
-
-    ```
-        ApiServices.viewMeeting(
-            token: string, 
-            body: { meeting_id: string }
-            )
-    ```
-
-16. To get all the recordings list: => https://docs.v-empower.com/docs/MeetHour-API/ce7c4fd8cae7e-recording-list
-
-
-    ```
-        ApiServices.recordingsList(token: string, body: RecordingsList)
-
-        type RecordingsList {
-            filter_by: string;
-            limit: number;
-            page: number;
-        }
-    ```
+| 2.0.x / 1.0.x name | New method | Endpoint |
+|---|---|---|
+| `login` | `login` | `POST /oauth/token` |
+| `getRefreshToken` | `refreshToken` | `POST /oauth/token` |
+| `userDetails` | `getUserDetails` | `POST /api/v1.2/customer/user_details` |
+| `generateJwt` | `generateJwt` | `POST /api/v1.2/getjwt` |
+| `addContact` | `addContact` | `POST /api/v1.2/customer/addcontact` |
+| `timezone` | `getTimezones` | `POST /api/v1.2/getTimezone` |
+| `contactsList` | `listContacts` | `POST /api/v1.2/customer/contacts` |
+| `editContact` | `editContact` | `POST /api/v1.2/customer/editcontact` |
+| `scheduleMeeting` | `scheduleMeeting` | `POST /api/v1.2/meeting/schedulemeeting` |
+| `upcomingMeetings` | `upcomingMeetings` | `POST /api/v1.2/meeting/upcomingmeetings` |
+| `archiveMeeting` | `archiveMeeting` | `POST /api/v1.2/meeting/archivemeeting` |
+| `missedMeetings` | `missedMeetings` | `POST /api/v1.2/meeting/missedmeetings` |
+| `completedMeetings` | `completedMeetings` | `POST /api/v1.2/meeting/completedmeetings` |
+| `editMeeting` | `editMeeting` | `POST /api/v1.2/meeting/editmeeting` |
+| `viewMeeting` | `viewMeeting` | `POST /api/v1.2/meeting/viewmeeting` |
+| `recordingsList` | `listRecordings` | `POST /api/v1.2/customer/videorecordinglist` |
+| — (new) | `forgotPassword` | `POST /api/v1.2/forgotpassword` |
 
 ### Modules
 
@@ -439,6 +379,28 @@ Optional. Details about the participant that started the meeting.
 ###### `spinner`
 
 Optional. Custom loading view while the IFrame is loading.
+
+###### `themeMode` / `disableThemeMode`
+
+Default colour scheme of the conference (`'light' | 'dark' | 'system'`) and whether the participant may switch it.
+Sent as interface config `DEFAULT_THEME_MODE` / `DISABLE_THEME_MODE` together with `applyMeetingSettings: true`,
+which the conference needs to honour them.
+
+###### `jwt` for webinars
+
+To join a webinar with a role, mint a token on your backend with
+`client.webinars.webinarToken({ room, role: 'panelist' })` (roles: moderator, panelist, presenter, participant, visitor)
+and pass its `jwt` to the component.
+
+###### `eventHandlers`, `onVideoConferenceJoined`, `onVideoConferenceLeft`
+
+Handlers for external API events, e.g. `eventHandlers={{ participantJoined: e => ..., recordingStatusChanged: e => ... }}`.
+All event names are exported as `MEETHOUR_EVENTS` / `MeetHourEventName`; command names as `MeetHourCommandName`.
+
+###### `width`, `height`, `e2eeKey`, `credentialless`
+
+Iframe size (number = px or a CSS size, default `100%`), the experimental end-to-end encryption key, and whether the
+iframe is created as credentialless.
 
 ## Example
 

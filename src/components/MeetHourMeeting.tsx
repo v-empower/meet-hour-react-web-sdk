@@ -10,7 +10,7 @@ import React, {
 import { DEFAULT_DOMAIN } from '../constants';
 import { fetchExternalApi } from '../init';
 import { IMeetHourExternalApi, IMeetHourMeetingProps, MeetHourExternalAPI } from '../types';
-import { generateComponentId } from '../utils';
+import { buildInterfaceConfig, generateComponentId } from '../utils';
 
 /**
  * Returns the MeetHourMeeting Component with access to a custom External API
@@ -43,7 +43,16 @@ const MeetHourMeeting = ({
     spinner: Spinner,
     onApiReady,
     onReadyToClose,
-    getIFrameRef
+    getIFrameRef,
+    width,
+    height,
+    e2eeKey,
+    credentialless,
+    themeMode,
+    disableThemeMode,
+    eventHandlers,
+    onVideoConferenceJoined,
+    onVideoConferenceLeft
 }: IMeetHourMeetingProps): ReactElement => {
     const [ loading, setLoading ] = useState(true);
     const [ apiLoaded, setApiLoaded ] = useState(false);
@@ -68,7 +77,7 @@ const MeetHourMeeting = ({
         apiRef.current = new MeetHourExternalAPI(domain, {
             roomName,
             configOverwrite,
-            interfaceConfigOverwrite,
+            interfaceConfigOverwrite: buildInterfaceConfig(interfaceConfigOverwrite, themeMode, disableThemeMode),
             jwt,
             apiKey,
             pcode,
@@ -76,6 +85,10 @@ const MeetHourMeeting = ({
             devices,
             userInfo,
             release,
+            width,
+            height,
+            e2eeKey,
+            credentialless,
             parentNode: meetingRef.current
         });
         setLoading(false);
@@ -84,6 +97,15 @@ const MeetHourMeeting = ({
             apiRef.current.on('readyToClose', () => {
                 typeof onReadyToClose === 'function' && onReadyToClose();
             });
+            typeof onVideoConferenceJoined === 'function'
+                && apiRef.current.on('videoConferenceJoined', onVideoConferenceJoined);
+            typeof onVideoConferenceLeft === 'function'
+                && apiRef.current.on('videoConferenceLeft', onVideoConferenceLeft);
+            if (eventHandlers) {
+                Object.entries(eventHandlers).forEach(([ name, handler ]) => {
+                    typeof handler === 'function' && apiRef.current?.on(name, handler);
+                });
+            }
             if (meetingRef.current && typeof getIFrameRef === 'function') {
                 getIFrameRef(meetingRef.current);
             }
@@ -104,7 +126,16 @@ const MeetHourMeeting = ({
         pcode,
         invitees,
         devices,
-        userInfo
+        userInfo,
+        width,
+        height,
+        e2eeKey,
+        credentialless,
+        themeMode,
+        disableThemeMode,
+        eventHandlers,
+        onVideoConferenceJoined,
+        onVideoConferenceLeft
     ]);
 
     useEffect(() => {
