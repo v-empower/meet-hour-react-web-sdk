@@ -160,6 +160,11 @@ the portal change from v-empower/MeetHour-Dashboard-Laravel#1563; an older serve
 await client.meetings.scheduleMeeting({ ...meeting, presentation_mode: 1, share_audio: 1, share_video: 0 });
 ```
 
+Visitors mode is no longer a meeting option (portal PR v-empower/MeetHour-Dashboard-Laravel#1579):
+`enable_visitors_mode`, `visitors_toggle_mode` and `visitors_auto_promote` are not part of the `scheduleMeeting` /
+`editMeeting` types; the API accepts and ignores them, whether top level, in `meeting_settings` or in `options[]`.
+Webinar audience settings (`setup.visitors`, `visitorsToggleMode`) and `allow_join_before_host` are unchanged.
+
 ### Errors
 
 | Error | When | Fields |
