@@ -32,7 +32,6 @@ export default interface IMeetHourExternalApi extends EventEmitter {
     /**
      * Executes command.
      */
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     executeCommand: (name: MeetHourCommandName | string, ...args: any[] | undefined[]) => void;
 
     /**
@@ -40,7 +39,6 @@ export default interface IMeetHourExternalApi extends EventEmitter {
      * The keys of the object parameter are the commands that will be executed and the
      * values are the arguments for the command.
      */
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     executeCommands: (commands: { [command: string]: any[] | undefined[]; }) => void;
 
     /**

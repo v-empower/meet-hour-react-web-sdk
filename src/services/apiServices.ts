@@ -1,4 +1,3 @@
-/* eslint-disable camelcase, max-lines, max-len */
 import axios from 'axios';
 
 import AddContactType from '../types/AddContactType';
@@ -187,119 +186,18 @@ export const axiosTransport: MeetHourTransport = async request => {
 
 const isBrowser = (): boolean => typeof window !== 'undefined' && typeof document !== 'undefined';
 
-export type AuthApi = Pick<MeetHourClient,
-    | 'login'
-    | 'refreshToken'
-    | 'forgotPassword'>;
-export type MeetingsApi = Pick<MeetHourClient,
-    | 'generateJwt'
-    | 'upcomingMeetings'
-    | 'completedMeetings'
-    | 'missedMeetings'
-    | 'personalRoom'
-    | 'deleteMeeting'
-    | 'removeAttendee'
-    | 'scheduleMeeting'
-    | 'editMeeting'
-    | 'viewMeeting'
-    | 'archiveMeeting'
-    | 'archivedMeetings'
-    | 'editPersonalMeeting'
-    | 'cancelMeeting'
-    | 'updateOccurrence'
-    | 'deleteOccurrence'
-    | 'changeMeetingSubscription'
-    | 'addParticipants'>;
-export type AccountApi = Pick<MeetHourClient,
-    | 'getUserDetailsFromToken'
-    | 'getDashboard'
-    | 'changePassword'
-    | 'editProfile'
-    | 'getUserDetails'
-    | 'setThemeMode'
-    | 'getParallelMeetings'
-    | 'getCurrentSubscriptionFeatures'
-    | 'convertToFreeAccount'
-    | 'getAvailableFeatures'
-    | 'deleteAccount'
-    | 'saveLanguagePreference'
-    | 'getLanguages'
-    | 'saveVoiceClonePreference'>;
-export type UtilityApi = Pick<MeetHourClient,
-    | 'getCountries'
-    | 'getTimezones'>;
-export type ContactsApi = Pick<MeetHourClient,
-    | 'addContact'
-    | 'editContact'
-    | 'deleteContact'
-    | 'addGroup'
-    | 'editGroup'
-    | 'deleteGroup'
-    | 'listGroups'
-    | 'listContacts'
-    | 'addContactToGroup'
-    | 'listGroupContacts'
-    | 'searchContacts'
-    | 'addContactsToGroup'
-    | 'removeContactsFromGroup'
-    | 'importGroupContacts'
-    | 'copyContacts'
-    | 'moveContacts'
-    | 'assignContacts'>;
-export type HostsApi = Pick<MeetHourClient,
-    | 'addHost'
-    | 'editHost'
-    | 'deleteHost'
-    | 'listHosts'
-    | 'listHostPermissions'
-    | 'saveHostPermissions'
-    | 'getHostPermissions'>;
-export type SubscriptionsApi = Pick<MeetHourClient,
-    | 'mySubscription'
-    | 'cancelSubscription'
-    | 'resumeSubscription'
-    | 'refundPreview'
-    | 'pauseSubscription'
-    | 'cancelScheduledChange'
-    | 'updateLicenceQuantity'
-    | 'updateSubscription'
-    | 'listUserSubscriptions'
-    | 'switchSubscription'
-    | 'defaultSubscriptionMeetingInvitation'>;
-export type NotificationsApi = Pick<MeetHourClient,
-    | 'saveNotificationSettings'
-    | 'notificationCentre'
-    | 'markNotificationsRead'
-    | 'registerDevice'>;
-export type RecordingsApi = Pick<MeetHourClient,
-    | 'listRecordings'
-    | 'deleteRecording'
-    | 'getRecording'
-    | 'listTranscriptions'
-    | 'viewTranscription'
-    | 'getTranscriptionQuota'>;
-export type StorageApi = Pick<MeetHourClient,
-    | 'saveLiveStreamSettings'
-    | 'saveDefaultLiveStreamSettings'
-    | 'saveDropboxToken'
-    | 'saveOneDriveToken'
-    | 'saveDefaultStorage'
-    | 'oneDriveAuth'
-    | 'logoutCloudProviders'>;
-export type AnalyticsApi = Pick<MeetHourClient,
-    | 'listAnalytics'
-    | 'usageAnalytics'
-    | 'meetingAnalytics'
-    | 'meetingFeedback'
-    | 'meetingAnalyticsV13'>;
-export type WebinarsApi = Pick<MeetHourClient,
-    | 'scheduleWebinar'
-    | 'viewWebinar'
-    | 'listWebinars'
-    | 'deleteWebinar'
-    | 'webinarToken'
-    | 'createRegistrant'
-    | 'listRegistrants'>;
+export type AuthApi = Pick<MeetHourClient, (typeof MODULE_METHODS.auth)[number]>;
+export type MeetingsApi = Pick<MeetHourClient, (typeof MODULE_METHODS.meetings)[number]>;
+export type AccountApi = Pick<MeetHourClient, (typeof MODULE_METHODS.account)[number]>;
+export type UtilityApi = Pick<MeetHourClient, (typeof MODULE_METHODS.utility)[number]>;
+export type ContactsApi = Pick<MeetHourClient, (typeof MODULE_METHODS.contacts)[number]>;
+export type HostsApi = Pick<MeetHourClient, (typeof MODULE_METHODS.hosts)[number]>;
+export type SubscriptionsApi = Pick<MeetHourClient, (typeof MODULE_METHODS.subscriptions)[number]>;
+export type NotificationsApi = Pick<MeetHourClient, (typeof MODULE_METHODS.notifications)[number]>;
+export type RecordingsApi = Pick<MeetHourClient, (typeof MODULE_METHODS.recordings)[number]>;
+export type StorageApi = Pick<MeetHourClient, (typeof MODULE_METHODS.storage)[number]>;
+export type AnalyticsApi = Pick<MeetHourClient, (typeof MODULE_METHODS.analytics)[number]>;
+export type WebinarsApi = Pick<MeetHourClient, (typeof MODULE_METHODS.webinars)[number]>;
 
 /**
  * MeetHour REST API client (v1.2). All state (base URL, token, credentials) lives on the instance.

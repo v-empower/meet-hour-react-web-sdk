@@ -1,4 +1,3 @@
-/* eslint-disable camelcase */
 // Webhook helpers for Node backends. Uses Node's `crypto`, so it is only exported from
 // `meet-hour-react-web-sdk/server`, never from the browser entry.
 import { createHmac, timingSafeEqual } from 'crypto';

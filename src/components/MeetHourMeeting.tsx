@@ -60,8 +60,7 @@ const MeetHourMeeting = ({
     const apiRef = useRef<IMeetHourExternalApi | undefined>(undefined);
     const meetingRef = useRef<HTMLDivElement>(null);
     const componentId = useMemo(() =>
-        generateComponentId('MeetHourMeeting')
-    , [ generateComponentId ]);
+        generateComponentId('MeetHourMeeting'), [ generateComponentId ]);
 
     useEffect(() => {
         fetchExternalApi(apiBaseURL, apiKey, release)

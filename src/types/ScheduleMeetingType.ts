@@ -1,4 +1,3 @@
-/* eslint-disable camelcase */
 export interface UserObjectType {
     email?: string;
     first_name?: string;

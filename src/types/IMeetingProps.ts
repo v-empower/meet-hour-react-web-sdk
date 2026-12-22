@@ -109,13 +109,11 @@ export default interface IMeetingProps {
     /**
      * Called when the local participant has joined (`videoConferenceJoined`).
      */
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     onVideoConferenceJoined?: (payload: any) => void;
 
     /**
      * Called when the local participant has left (`videoConferenceLeft`).
      */
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     onVideoConferenceLeft?: (payload: any) => void;
 
     /**

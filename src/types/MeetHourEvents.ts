@@ -167,5 +167,4 @@ export type MeetHourCommandName =
     | 'toggleVideo';
 
 /** Handlers keyed by event name. */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type MeetHourEventHandlers = Partial<Record<MeetHourEventName, (payload: any) => void>>;

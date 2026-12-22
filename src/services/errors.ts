@@ -74,9 +74,7 @@ export class MeetHourNetworkError extends Error {
         super(message);
         this.name = 'MeetHourNetworkError';
         this.originalError = cause;
-        Object.defineProperty(this, 'cause', { configurable: true,
-            value: cause,
-            writable: true });
+        Object.defineProperty(this, 'cause', { configurable: true, value: cause, writable: true });
         Object.setPrototypeOf(this, new.target.prototype);
     }
 }

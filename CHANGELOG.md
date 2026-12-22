@@ -30,8 +30,13 @@
 - CI matrix: Node 22 and 26 × React 17, 18 and 19 (lint, build, server-entry load check, Jest).
 
 ### Changed
-- Built with the latest toolchain: TypeScript 6.0, Jest 30, `@jitsi/eslint-config` 6 (ESLint 8.57,
-  `typescript-eslint` 8); component tests no longer use enzyme, so they run on React 17, 18 and 19.
+- Built with the latest toolchain: TypeScript 6.0, Jest 30; component tests no longer use enzyme, so they run on
+  React 17, 18 and 19.
+- Lint: ESLint 9 with a flat `eslint.config.js` (`typescript-eslint` 8, `@stylistic/eslint-plugin` 6,
+  `eslint-plugin-import-x`, `eslint-plugin-perfectionist`, `eslint-plugin-react`), replacing `@jitsi/eslint-config`,
+  which only runs on ESLint 8. Its rules are ported one-for-one.
+- `axios` ^1.22.0 (the lockfile had 1.2.2). Release tooling updated: webpack 5.114, webpack-cli 7, webpack-dev-server 6,
+  babel-loader 10; `npm run watch` uses `tsc --watch` instead of the unmaintained `watch` package.
 - `weeklyWeekDays` (schedule / edit meeting) is an array of numbers, as the API expects; `ScheduleMeetingType` changed
   from `number` to `number[]`.
 - `API_BASE_URL` and the other constants stay in `src/constants`; the client keeps no module-level state.

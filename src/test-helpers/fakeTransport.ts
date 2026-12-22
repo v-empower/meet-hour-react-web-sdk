@@ -15,8 +15,7 @@ export function fakeTransport(...answers: Array<MeetHourHttpResponse | Error>): 
     let i = 0;
     const transport = (async (request: MeetHourHttpRequest) => {
         calls.push(request);
-        const answer = answers[Math.min(i, answers.length - 1)] || { data: { success: true },
-            status: 200 };
+        const answer = answers[Math.min(i, answers.length - 1)] || { data: { success: true }, status: 200 };
 
         i++;
         if (answer instanceof Error) {
