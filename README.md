@@ -148,6 +148,18 @@ new MeetHourClient({
 - Methods resolve with the decoded JSON body.
 - `client.call(name, body)` calls any endpoint by its name in `spec/endpoints.json`.
 
+### Meeting options: presentation mode, share audio, share video
+
+`scheduleMeeting`, `editMeeting` and `editPersonalMeeting` take three optional toggles, `presentation_mode`,
+`share_audio` and `share_video` (`1` on, `0` off). They are sent only when set: on schedule, leaving one out turns the
+option on; on edit, leaving it out keeps the saved value. They can also be sent as `meeting_settings` keys
+(`PRESENTATION_MODE`, `SHARE_AUDIO`, `SHARE_VIDEO`) or as `options[]` entries; the first one sent decides. They need
+the portal change from v-empower/MeetHour-Dashboard-Laravel#1563; an older server ignores them.
+
+```ts
+await client.meetings.scheduleMeeting({ ...meeting, presentation_mode: 1, share_audio: 1, share_video: 0 });
+```
+
 ### Errors
 
 | Error | When | Fields |

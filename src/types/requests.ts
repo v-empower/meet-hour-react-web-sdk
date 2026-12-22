@@ -344,9 +344,15 @@ export interface ScheduleMeetingRequest extends RequestBody {
     montlyByWeekdayIndex?: JsonValue;
     options?: JsonValue[];
     passcode: string;
+    /** Presentation mode: 1 on, 0 off. Omitted turns it on. Needs the portal change from #1563; older servers ignore it. */
+    presentation_mode?: 0 | 1 | null;
     recurring_type?: string;
     repeat_interval?: number | string;
     send_calendar_invite?: JsonValue;
+    /** Share audio: 1 on, 0 off. Omitted turns it on. Needs the portal change from #1563; older servers ignore it. */
+    share_audio?: 0 | 1 | null;
+    /** Share video: 1 on, 0 off. Omitted turns it on. Needs the portal change from #1563; older servers ignore it. */
+    share_video?: 0 | 1 | null;
     show_in_portal?: JsonValue;
     subscription_id?: number | string;
     timezone: string;
@@ -392,10 +398,16 @@ export interface EditMeetingRequest extends RequestBody {
     old_attend?: JsonValue[];
     options?: JsonValue[];
     passcode?: string;
+    /** Presentation mode: 1 on, 0 off. Omitted keeps the saved value. Needs the portal change from #1563; older servers ignore it. */
+    presentation_mode?: 0 | 1 | null;
     recipientUpdateChoice?: JsonValue;
     recurring_type?: string;
     repeat_interval?: number | string;
     send_calendar_invite?: JsonValue;
+    /** Share audio: 1 on, 0 off. Omitted keeps the saved value. Needs the portal change from #1563; older servers ignore it. */
+    share_audio?: 0 | 1 | null;
+    /** Share video: 1 on, 0 off. Omitted keeps the saved value. Needs the portal change from #1563; older servers ignore it. */
+    share_video?: 0 | 1 | null;
     show_in_portal?: JsonValue;
     subscription_id?: number | string;
     timezone: string;
@@ -522,8 +534,14 @@ export interface EditPersonalMeetingRequest extends RequestBody {
     meeting_id: number | string;
     meeting_name: string;
     meeting_password: string;
+    /** Presentation mode: 1 on, 0 off. Omitted keeps the saved value. Needs the portal change from #1563; older servers ignore it. */
+    presentation_mode?: 0 | 1 | null;
     preserve_chat_in_meeting?: JsonValue;
     restore_chat_in_meeting?: JsonValue;
+    /** Share audio: 1 on, 0 off. Omitted keeps the saved value. Needs the portal change from #1563; older servers ignore it. */
+    share_audio?: 0 | 1 | null;
+    /** Share video: 1 on, 0 off. Omitted keeps the saved value. Needs the portal change from #1563; older servers ignore it. */
+    share_video?: 0 | 1 | null;
     white_board?: JsonValue;
 }
 

@@ -3,6 +3,10 @@
 ## 2.1.0 - 2026-12-22
 
 ### Added
+- Meeting options `presentation_mode`, `share_audio`, `share_video` (`0 | 1`, optional) on `scheduleMeeting`,
+  `editMeeting`, `editPersonalMeeting` and on `ScheduleMeetingType` / `EditMeetingType`; sent only when set (omitted on
+  schedule = on, omitted on edit = unchanged). Needs portal PR v-empower/MeetHour-Dashboard-Laravel#1563; older servers
+  ignore them.
 - `MeetHourClient`: a client for the whole public v1.2 API (101 endpoints from `spec/endpoints.json`), grouped by
   module (`client.meetings.scheduleMeeting(...)`) and flat (`client.scheduleMeeting(...)`).
 - Per-instance options: `baseUrl`, `apiVersion`, `timeout`, `accessToken`, `clientId`, `clientSecret`,

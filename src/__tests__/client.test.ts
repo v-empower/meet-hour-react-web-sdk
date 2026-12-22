@@ -250,6 +250,50 @@ describe('MeetHourClient', () => {
             'customer/user_details', 'getTimezone', 'customer/contacts', 'customer/videorecordinglist'
         ]);
     });
+
+    it('TC24 sends presentation_mode / share_audio / share_video when set (0 or 1)', async () => {
+        const transport = fakeTransport(ok());
+        const client = new MeetHourClient({ accessToken: 't', transport });
+
+        await client.scheduleMeeting({
+            duration_hr: 1, duration_min: 0, meeting_date: '2026-12-30', meeting_meridiem: 'AM',
+            meeting_name: 'Demo', meeting_time: '10:00', passcode: '123456', timezone: 'UTC',
+            presentation_mode: 0, share_audio: 1, share_video: 0
+        });
+        await client.editPersonalMeeting({ id: 1, meeting_description: 'd', meeting_id: 'm', meeting_name: 'n',
+            meeting_password: 'p', share_video: 1 });
+
+        expect(transport.calls[0].body).toEqual(expect.objectContaining({ presentation_mode: 0, share_audio: 1,
+            share_video: 0 }));
+        expect(transport.calls[1].url).toBe('https://api.meethour.io/api/v1.2/meeting/editpersonal_meeting');
+        expect(transport.calls[1].body?.share_video).toBe(1);
+    });
+
+    it('TC25 leaves the toggles out when not set (null or omitted)', async () => {
+        const transport = fakeTransport(ok());
+        const client = new MeetHourClient({ accessToken: 't', transport });
+
+        await client.editMeeting({
+            duration_hr: 1, duration_min: 0, meeting_date: '2026-12-30', meeting_id: 'm', meeting_meridiem: 'AM',
+            meeting_time: '10:00', presentation_mode: null, timezone: 'UTC'
+        });
+
+        const body = transport.calls[0].body as Record<string, unknown>;
+
+        [ 'presentation_mode', 'share_audio', 'share_video' ].forEach(key => expect(key in body).toBe(false));
+    });
+
+    it('TC26 also passes the toggles through meeting_settings and options', async () => {
+        const transport = fakeTransport(ok());
+
+        await new MeetHourClient({ accessToken: 't', transport }).editMeeting({
+            duration_hr: 1, duration_min: 0, meeting_date: '2026-12-30', meeting_id: 'm', meeting_meridiem: 'AM',
+            meeting_settings: { PRESENTATION_MODE: 0 }, meeting_time: '10:00', options: [ 'SHARE_AUDIO' ],
+            timezone: 'UTC'
+        });
+        expect(transport.calls[0].body).toEqual(expect.objectContaining({
+            meeting_settings: { PRESENTATION_MODE: 0 }, options: [ 'SHARE_AUDIO' ] }));
+    });
 });
 
 describe('ApiServices (2.0.x static API, deprecated)', () => {

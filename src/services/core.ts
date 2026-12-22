@@ -61,8 +61,15 @@ export function buildUrl(baseUrl: string, apiVersion: string, def: EndpointDefin
 }
 
 /**
+ * Meeting toggles (portal PR #1563) that are sent only when set: a null / undefined value is left
+ * out, so schedule turns the option on and edit keeps the saved value.
+ */
+export const MEETING_TOGGLES = [ 'presentation_mode', 'share_audio', 'share_video' ] as const;
+
+/**
  * Fills the fields the client can supply itself: client credentials, grant type and refresh token
  * for the OAuth calls, client credentials for forgot password. Values in the body win.
+ * Meeting toggles that are null / undefined are left out.
  *
  * @param {EndpointName} name - SDK method name.
  * @param {Object} body - Request body.
@@ -92,6 +99,12 @@ export function prepareBody(
         fill('grant_type', 'refresh_token');
         fill('refresh_token', state.refreshToken);
     }
+
+    MEETING_TOGGLES.forEach(key => {
+        if (out[key] === undefined || out[key] === null) {
+            delete out[key];
+        }
+    });
 
     return out;
 }
