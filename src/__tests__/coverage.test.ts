@@ -24,9 +24,20 @@ const spec: { endpoints: SpecEndpoint[]; } = JSON.parse(
 describe('coverage of spec/endpoints.json', () => {
     const client = new MeetHourClient() as any;
 
-    it('lists 111 endpoints', () => {
-        expect(spec.endpoints.length).toBe(111);
+    it('lists 101 endpoints', () => {
+        expect(spec.endpoints.length).toBe(101);
         expect(Object.keys(ENDPOINTS).length).toBe(spec.endpoints.length);
+    });
+
+    it('does not expose the private endpoints', () => {
+        const PRIVATE = [ 'register', 'socialLogin', 'getAllFeatures', 'getRecordingSettings', 'getLiveStreamSettings',
+            'sendEmailVerification', 'sendSmsVerificationCode', 'verifySmsVerificationCode', 'moderatorOptions',
+            'totalParticipants' ];
+
+        PRIVATE.forEach(name => {
+            expect(client[name]).toBeUndefined();
+            expect((ENDPOINTS as any)[name]).toBeUndefined();
+        });
     });
 
     it.each(spec.endpoints.map(e => [ e.name, e ]))('%s has a flat and a grouped method', (_name, e) => {

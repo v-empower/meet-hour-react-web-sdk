@@ -1,7 +1,5 @@
 /* eslint-disable */
-import { mount } from 'enzyme';
 import * as React from 'react';
-import { act } from 'react-dom/test-utils';
 
 jest.mock('../init', () => ({
     fetchExternalApi: jest.fn()
@@ -9,6 +7,7 @@ jest.mock('../init', () => ({
 
 import { fetchExternalApi } from '../init';
 import { MeetHourMeeting } from '../index';
+import { render } from '../test-helpers/render';
 import { buildInterfaceConfig } from '../utils';
 
 describe('buildInterfaceConfig', () => {
@@ -38,10 +37,7 @@ describe('MeetHourMeeting with the external API', () => {
         const onApiReady = jest.fn();
         const participantJoined = jest.fn();
 
-        let wrapper: any;
-
-        await act(async () => {
-            wrapper = mount(<MeetHourMeeting
+        const { unmount } = await render(<MeetHourMeeting
                 apiKey = 'key'
                 disableThemeMode = { false }
                 eventHandlers = {{ participantJoined }}
@@ -53,7 +49,6 @@ describe('MeetHourMeeting with the external API', () => {
                 roomName = 'Room1'
                 themeMode = 'dark'
                 width = '100%' />);
-        });
 
         expect(ctor).toHaveBeenCalledTimes(1);
         const [ domain, options ] = ctor.mock.calls[0];
@@ -74,6 +69,6 @@ describe('MeetHourMeeting with the external API', () => {
         expect(events).toEqual(expect.arrayContaining([ 'readyToClose', 'videoConferenceJoined',
             'videoConferenceLeft', 'participantJoined' ]));
         expect(on.mock.calls.find(c => c[0] === 'participantJoined')[1]).toBe(participantJoined);
-        wrapper.unmount();
+        await unmount();
     });
 });

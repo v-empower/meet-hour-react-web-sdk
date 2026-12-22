@@ -56,8 +56,8 @@ const MeetHourMeeting = ({
 }: IMeetHourMeetingProps): ReactElement => {
     const [ loading, setLoading ] = useState(true);
     const [ apiLoaded, setApiLoaded ] = useState(false);
-    const externalApi = useRef<MeetHourExternalAPI>();
-    const apiRef = useRef<IMeetHourExternalApi>();
+    const externalApi = useRef<MeetHourExternalAPI | undefined>(undefined);
+    const apiRef = useRef<IMeetHourExternalApi | undefined>(undefined);
     const meetingRef = useRef<HTMLDivElement>(null);
     const componentId = useMemo(() =>
         generateComponentId('MeetHourMeeting')
@@ -163,10 +163,9 @@ const MeetHourMeeting = ({
         <React.Fragment>
             {renderLoadingSpinner()}
             <div
-                id={componentId}
-                key={componentId}
-                ref={meetingRef}
-            />
+                id = { componentId }
+                key = { componentId }
+                ref = { meetingRef }/>
         </React.Fragment>
     );
 };

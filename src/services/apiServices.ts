@@ -46,17 +46,14 @@ import {
     EditProfileRequest,
     ForgotPasswordRequest,
     GenerateJwtRequest,
-    GetAllFeaturesRequest,
     GetAvailableFeaturesRequest,
     GetCountriesRequest,
     GetCurrentSubscriptionFeaturesRequest,
     GetDashboardRequest,
     GetHostPermissionsRequest,
     GetLanguagesRequest,
-    GetLiveStreamSettingsRequest,
     GetParallelMeetingsRequest,
     GetRecordingRequest,
-    GetRecordingSettingsRequest,
     GetTimezonesRequest,
     GetTranscriptionQuotaRequest,
     GetUserDetailsFromTokenRequest,
@@ -81,7 +78,6 @@ import {
     MeetingAnalyticsV13Request,
     MeetingFeedbackRequest,
     MissedMeetingsRequest,
-    ModeratorOptionsRequest,
     MoveContactsRequest,
     MySubscriptionRequest,
     NotificationCentreRequest,
@@ -91,7 +87,6 @@ import {
     RefreshTokenRequest,
     RefundPreviewRequest,
     RegisterDeviceRequest,
-    RegisterRequest,
     RemoveAttendeeRequest,
     RemoveContactsFromGroupRequest,
     ResumeSubscriptionRequest,
@@ -107,18 +102,13 @@ import {
     ScheduleMeetingRequest,
     ScheduleWebinarRequest,
     SearchContactsRequest,
-    SendEmailVerificationRequest,
-    SendSmsVerificationCodeRequest,
     SetThemeModeRequest,
-    SocialLoginRequest,
     SwitchSubscriptionRequest,
-    TotalParticipantsRequest,
     UpcomingMeetingsRequest,
     UpdateLicenceQuantityRequest,
     UpdateOccurrenceRequest,
     UpdateSubscriptionRequest,
     UsageAnalyticsRequest,
-    VerifySmsVerificationCodeRequest,
     ViewMeetingRequest,
     ViewTranscriptionRequest,
     ViewWebinarRequest,
@@ -200,8 +190,6 @@ const isBrowser = (): boolean => typeof window !== 'undefined' && typeof documen
 export type AuthApi = Pick<MeetHourClient,
     | 'login'
     | 'refreshToken'
-    | 'register'
-    | 'socialLogin'
     | 'forgotPassword'>;
 export type MeetingsApi = Pick<MeetHourClient,
     | 'generateJwt'
@@ -214,8 +202,6 @@ export type MeetingsApi = Pick<MeetHourClient,
     | 'scheduleMeeting'
     | 'editMeeting'
     | 'viewMeeting'
-    | 'totalParticipants'
-    | 'moderatorOptions'
     | 'archiveMeeting'
     | 'archivedMeetings'
     | 'editPersonalMeeting'
@@ -236,16 +222,12 @@ export type AccountApi = Pick<MeetHourClient,
     | 'convertToFreeAccount'
     | 'getAvailableFeatures'
     | 'deleteAccount'
-    | 'sendEmailVerification'
-    | 'sendSmsVerificationCode'
-    | 'verifySmsVerificationCode'
     | 'saveLanguagePreference'
     | 'getLanguages'
     | 'saveVoiceClonePreference'>;
 export type UtilityApi = Pick<MeetHourClient,
     | 'getCountries'
-    | 'getTimezones'
-    | 'getAllFeatures'>;
+    | 'getTimezones'>;
 export type ContactsApi = Pick<MeetHourClient,
     | 'addContact'
     | 'editContact'
@@ -290,7 +272,6 @@ export type NotificationsApi = Pick<MeetHourClient,
     | 'markNotificationsRead'
     | 'registerDevice'>;
 export type RecordingsApi = Pick<MeetHourClient,
-    | 'getRecordingSettings'
     | 'listRecordings'
     | 'deleteRecording'
     | 'getRecording'
@@ -298,7 +279,6 @@ export type RecordingsApi = Pick<MeetHourClient,
     | 'viewTranscription'
     | 'getTranscriptionQuota'>;
 export type StorageApi = Pick<MeetHourClient,
-    | 'getLiveStreamSettings'
     | 'saveLiveStreamSettings'
     | 'saveDefaultLiveStreamSettings'
     | 'saveDropboxToken'
@@ -597,16 +577,6 @@ export class MeetHourClient {
         return this.call<T>('refreshToken', body);
     }
 
-    /** POST register · required: country, country_code, email, mobile, name, password, timezone */
-    register<T = MeetHourResponse>(body: RegisterRequest): Promise<T> {
-        return this.call<T>('register', body);
-    }
-
-    /** POST social_login · required: device_token, device_type, email, login_by, name, social_unique_id */
-    socialLogin<T = MeetHourResponse>(body: SocialLoginRequest): Promise<T> {
-        return this.call<T>('socialLogin', body);
-    }
-
     /** POST getjwt · required: meeting_id */
     generateJwt<T = MeetHourResponse>(body: GenerateJwtRequest): Promise<T> {
         return this.call<T>('generateJwt', body);
@@ -837,11 +807,6 @@ export class MeetHourClient {
         return this.call<T>('updateSubscription', body);
     }
 
-    /** POST meeting/totalparticipants */
-    totalParticipants<T = MeetHourResponse>(body: TotalParticipantsRequest = {}): Promise<T> {
-        return this.call<T>('totalParticipants', body);
-    }
-
     /** POST customer/currentSubscriptionFeatures */
     getCurrentSubscriptionFeatures<T = MeetHourResponse>(body: GetCurrentSubscriptionFeaturesRequest = {}): Promise<T> {
         return this.call<T>('getCurrentSubscriptionFeatures', body);
@@ -850,16 +815,6 @@ export class MeetHourClient {
     /** POST customer/notifications · required: email_notification, participant_notify_email, push_notification, sms_notification */
     saveNotificationSettings<T = MeetHourResponse>(body: SaveNotificationSettingsRequest): Promise<T> {
         return this.call<T>('saveNotificationSettings', body);
-    }
-
-    /** POST customer/recordsettings · required: meeting_id */
-    getRecordingSettings<T = MeetHourResponse>(body: GetRecordingSettingsRequest): Promise<T> {
-        return this.call<T>('getRecordingSettings', body);
-    }
-
-    /** POST customer/livestreamsettings · required: meeting_id */
-    getLiveStreamSettings<T = MeetHourResponse>(body: GetLiveStreamSettingsRequest): Promise<T> {
-        return this.call<T>('getLiveStreamSettings', body);
     }
 
     /** POST customer/savelivestreamsettings */
@@ -880,11 +835,6 @@ export class MeetHourClient {
     /** POST customer/saveonedrivetoken · required: expires_in, meeting_id, onedrive_token, refresh_token */
     saveOneDriveToken<T = MeetHourResponse>(body: SaveOneDriveTokenRequest): Promise<T> {
         return this.call<T>('saveOneDriveToken', body);
-    }
-
-    /** POST meeting/moderatoroptions · required: meeting_id */
-    moderatorOptions<T = MeetHourResponse>(body: ModeratorOptionsRequest): Promise<T> {
-        return this.call<T>('moderatorOptions', body);
     }
 
     /** POST meeting/archivemeeting · required: id */
@@ -967,21 +917,6 @@ export class MeetHourClient {
         return this.call<T>('getRecording', body);
     }
 
-    /** POST customer/sendemailverification */
-    sendEmailVerification<T = MeetHourResponse>(body: SendEmailVerificationRequest = {}): Promise<T> {
-        return this.call<T>('sendEmailVerification', body);
-    }
-
-    /** POST customer/sendsmsverificationcode · required: country_code, mobile */
-    sendSmsVerificationCode<T = MeetHourResponse>(body: SendSmsVerificationCodeRequest): Promise<T> {
-        return this.call<T>('sendSmsVerificationCode', body);
-    }
-
-    /** POST customer/verifysmsverificationcode · required: verification_code */
-    verifySmsVerificationCode<T = MeetHourResponse>(body: VerifySmsVerificationCodeRequest): Promise<T> {
-        return this.call<T>('verifySmsVerificationCode', body);
-    }
-
     /** POST customer/analytics */
     listAnalytics<T = MeetHourResponse>(body: ListAnalyticsRequest = {}): Promise<T> {
         return this.call<T>('listAnalytics', body);
@@ -1015,11 +950,6 @@ export class MeetHourClient {
     /** POST customer/meeting_feedback */
     meetingFeedback<T = MeetHourResponse>(body: MeetingFeedbackRequest = {}): Promise<T> {
         return this.call<T>('meetingFeedback', body);
-    }
-
-    /** POST all-features */
-    getAllFeatures<T = MeetHourResponse>(body: GetAllFeaturesRequest = {}): Promise<T> {
-        return this.call<T>('getAllFeatures', body);
     }
 
     /** POST customer/transcriptionslist */

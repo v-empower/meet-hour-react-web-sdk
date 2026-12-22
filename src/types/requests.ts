@@ -42,39 +42,6 @@ export interface RefreshTokenRequest extends RequestBody {
     scope?: string;
 }
 
-/** POST register (auth) */
-export interface RegisterRequest extends RequestBody {
-    country: string;
-    country_code: string | number;
-    data?: JsonValue;
-    device_token?: string;
-    device_type?: string;
-    email: string;
-    mobile: string | number;
-    name: string;
-    password: string;
-    strip_details?: JsonValue;
-    subscription?: JsonValue;
-    timezone: string;
-}
-
-/** POST social_login (auth) */
-export interface SocialLoginRequest extends RequestBody {
-    country?: string;
-    country_code?: string | number;
-    data?: JsonValue;
-    device_token: string;
-    device_type: string;
-    email: string;
-    login_by: string;
-    mobile?: string | number;
-    name: string;
-    social_unique_id: number | string;
-    strip_details?: JsonValue;
-    subscription?: JsonValue;
-    timezone?: string;
-}
-
 /** POST getjwt (meetings) */
 export interface GenerateJwtRequest extends RequestBody {
     app_user_email?: string;
@@ -385,7 +352,7 @@ export interface ScheduleMeetingRequest extends RequestBody {
     timezone: string;
     visitors_auto_promote?: JsonValue;
     visitors_toggle_mode?: JsonValue;
-    weeklyWeekDays?: JsonValue;
+    weeklyWeekDays?: number[];
 }
 
 /** POST meeting/editmeeting (meetings) */
@@ -434,7 +401,7 @@ export interface EditMeetingRequest extends RequestBody {
     timezone: string;
     visitors_auto_promote?: JsonValue;
     visitors_toggle_mode?: JsonValue;
-    weeklyWeekDays?: JsonValue;
+    weeklyWeekDays?: number[];
 }
 
 /** POST meeting/viewmeeting (meetings) */
@@ -477,11 +444,6 @@ export interface UpdateLicenceQuantityRequest extends RequestBody {
 export interface UpdateSubscriptionRequest extends RequestBody {
 }
 
-/** POST meeting/totalparticipants (meetings) */
-export interface TotalParticipantsRequest extends RequestBody {
-    meeting_id?: number | string;
-}
-
 /** POST customer/currentSubscriptionFeatures (account) */
 export interface GetCurrentSubscriptionFeaturesRequest extends RequestBody {
 }
@@ -492,17 +454,6 @@ export interface SaveNotificationSettingsRequest extends RequestBody {
     participant_notify_email: JsonValue;
     push_notification: JsonValue;
     sms_notification: JsonValue;
-}
-
-/** POST customer/recordsettings (recordings) */
-export interface GetRecordingSettingsRequest extends RequestBody {
-    filter_by?: string;
-    meeting_id: number | string;
-}
-
-/** POST customer/livestreamsettings (storage) */
-export interface GetLiveStreamSettingsRequest extends RequestBody {
-    meeting_id: number | string;
 }
 
 /** POST customer/savelivestreamsettings (storage) */
@@ -536,45 +487,6 @@ export interface SaveOneDriveTokenRequest extends RequestBody {
     meeting_id: number | string;
     onedrive_token: string;
     refresh_token: string;
-}
-
-/** POST meeting/moderatoroptions (meetings) */
-export interface ModeratorOptionsRequest extends RequestBody {
-    ALLOW_GUEST?: JsonValue;
-    ALLOW_JOIN_BEFORE_HOST?: JsonValue;
-    AUTO_CAPTION_ON_RECORDING?: JsonValue;
-    AUTO_START_LIVESTREAMING?: JsonValue;
-    AUTO_START_RECORDING?: JsonValue;
-    AUTO_START_TRANSCRIBE?: JsonValue;
-    BREAKOUT_ROOMS_ALLOWED?: JsonValue;
-    CHAT_PRESERVE?: JsonValue;
-    CHAT_RESTORE?: JsonValue;
-    CP_CONNECT?: JsonValue;
-    DISABLE_JOIN_LEAVE_NOTIFICATIONS?: JsonValue;
-    DISABLE_SCREEN_SHARING_FOR_GUEST?: JsonValue;
-    disabledSounds?: JsonValue;
-    DONOR_BOX?: JsonValue;
-    ENABLE_BREAKOUT_ROOMS?: JsonValue;
-    ENABLE_EMBEED_MEETING?: JsonValue;
-    ENABLE_LIVESTREAM?: JsonValue;
-    ENABLE_LOBBY?: JsonValue;
-    ENABLE_RECORDING?: JsonValue;
-    ENABLE_TRANSCRIPTION_MODE?: JsonValue;
-    ENABLE_VISITORS_MODE?: JsonValue;
-    FOCUS_MODE?: JsonValue;
-    FORCE_MUTE_PARTICIPANTS?: JsonValue;
-    FORCE_VIDEO_MUTE_PARTICIPANTS?: JsonValue;
-    HIDE_PARTICIPANT_DETAILS_VISIBILITY_CALENDAR_INVITE?: JsonValue;
-    JOIN_ANYTIME?: JsonValue;
-    LIVEPAD?: JsonValue;
-    meeting_id: number | string;
-    MUTE_PARTICIPANTS?: JsonValue;
-    RECORDING_CONSENT_DIALOG?: JsonValue;
-    TRANSCRIPTION_QUOTA_EXCEEDED?: JsonValue;
-    VIDEO_MUTE_PARTICIPANTS?: JsonValue;
-    VISITORS_AUTO_PROMOTE?: JsonValue;
-    VISITORS_TOGGLE_MODE?: JsonValue;
-    WHITE_BOARD?: JsonValue;
 }
 
 /** POST meeting/archivemeeting (meetings) */
@@ -696,21 +608,6 @@ export interface GetRecordingRequest extends RequestBody {
     recording_id: number | string;
 }
 
-/** POST customer/sendemailverification (account) */
-export interface SendEmailVerificationRequest extends RequestBody {
-}
-
-/** POST customer/sendsmsverificationcode (account) */
-export interface SendSmsVerificationCodeRequest extends RequestBody {
-    country_code: string | number;
-    mobile: string | number;
-}
-
-/** POST customer/verifysmsverificationcode (account) */
-export interface VerifySmsVerificationCodeRequest extends RequestBody {
-    verification_code: string;
-}
-
 /** POST customer/analytics (analytics) */
 export interface ListAnalyticsRequest extends RequestBody {
     filter_by_subscription_id?: number | string;
@@ -769,10 +666,6 @@ export interface MeetingFeedbackRequest extends RequestBody {
     ratings?: JsonValue;
     summary?: JsonValue;
     to_date?: string;
-}
-
-/** POST all-features (utility) */
-export interface GetAllFeaturesRequest extends RequestBody {
 }
 
 /** POST customer/transcriptionslist (recordings) */

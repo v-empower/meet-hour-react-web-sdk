@@ -8,4 +8,4 @@ export default interface EditContactType {
     is_show_portal: boolean;
     lastname: string;
     phone: string;
-  }
+}

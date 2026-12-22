@@ -7,4 +7,4 @@ export default interface AddContactType {
     is_show_portal?: boolean;
     lastname?: string;
     phone?: string;
-  }
+}

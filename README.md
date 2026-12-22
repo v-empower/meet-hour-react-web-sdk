@@ -38,6 +38,16 @@ https://www.npmjs.com/package/meet-hour-react-web-sdk
 npm install meet-hour-react-web-sdk
 ```
 
+### Supported versions
+
+| | Supported | Tested in CI |
+|---|---|---|
+| React / react-dom | 17, 18, 19 (`^17.0.0 \|\| ^18.0.0 \|\| ^19.0.0`) | 17, 18, 19 |
+| Node.js (server entry, build, tests) | 22 and later (`engines.node >=22`, the oldest maintained LTS) | 22, 26 |
+| TypeScript (typings) | built with TypeScript 6.0 | |
+
+Every React major is tested on the oldest maintained Node LTS (22) and the newest Node (26).
+
 > ### ⚠️ Keep the client secret on your backend
 > `clientSecret`, `login()` and `refreshToken()` need your OAuth client secret. **Never put the
 > client secret (or a user's password) in browser code**: anyone can read it from your bundle.
@@ -90,7 +100,7 @@ app.post('/webhooks/meethour', express.raw({ type: 'application/json' }), (req, 
 ```
 
 The `/server` entry has no React or DOM imports and is built as CommonJS, so it works with
-`require` and `import` in Node 16+.
+`require` and `import` in Node 22+.
 
 ### Browser (React)
 
@@ -148,15 +158,15 @@ new MeetHourClient({
 
 ## API methods
 
-Every endpoint of the public v1.2 API (`spec/endpoints.json`, 111 endpoints). Each one is
+Every endpoint of the public v1.2 API (`spec/endpoints.json`, 101 endpoints). Each one is
 reachable grouped (`client.meetings.scheduleMeeting(body)`) and flat (`client.scheduleMeeting(body)`).
+Endpoints used only by Meet Hour's own apps and conference servers (registration, social login, SMS/e-mail
+verification, moderator options, ...) are private and not part of the SDK.
 
 | Module | Method (grouped: `client.<module>.<method>`, flat: `client.<method>`) | HTTP | Path | Required fields |
 |---|---|---|---|---|
 | `auth` | `login` | POST | `/oauth/token` | `client_id`, `client_secret`, `username`, `password` |
 | `auth` | `refreshToken` | POST | `/oauth/token` | `client_id`, `client_secret`, `refresh_token` |
-| `auth` | `register` | POST | `/api/{version}/register` | `country`, `country_code`, `email`, `mobile`, `name`, `password`, `timezone` |
-| `auth` | `socialLogin` | POST | `/api/{version}/social_login` | `device_token`, `device_type`, `email`, `login_by`, `name`, `social_unique_id` |
 | `meetings` | `generateJwt` | POST | `/api/{version}/getjwt` | `meeting_id` |
 | `auth` | `forgotPassword` | POST | `/api/{version}/forgotpassword` | `client_id`, `client_secret`, `email` |
 | `account` | `getUserDetailsFromToken` | GET | `/api/{version}/userdetails` | — |
@@ -203,16 +213,12 @@ reachable grouped (`client.meetings.scheduleMeeting(body)`) and flat (`client.sc
 | `subscriptions` | `cancelScheduledChange` | POST | `/api/{version}/subscription/cancelScheduledChange` | — |
 | `subscriptions` | `updateLicenceQuantity` | POST | `/api/{version}/subscription/updateLicenceQty` | — |
 | `subscriptions` | `updateSubscription` | POST | `/api/{version}/subscription/updateSubscription` | — |
-| `meetings` | `totalParticipants` | POST | `/api/{version}/meeting/totalparticipants` | — |
 | `account` | `getCurrentSubscriptionFeatures` | POST | `/api/{version}/customer/currentSubscriptionFeatures` | — |
 | `notifications` | `saveNotificationSettings` | POST | `/api/{version}/customer/notifications` | `email_notification`, `participant_notify_email`, `push_notification`, `sms_notification` |
-| `recordings` | `getRecordingSettings` | POST | `/api/{version}/customer/recordsettings` | `meeting_id` |
-| `storage` | `getLiveStreamSettings` | POST | `/api/{version}/customer/livestreamsettings` | `meeting_id` |
 | `storage` | `saveLiveStreamSettings` | POST | `/api/{version}/customer/savelivestreamsettings` | — |
 | `storage` | `saveDefaultLiveStreamSettings` | POST | `/api/{version}/customer/default_livestream_settings` | — |
 | `storage` | `saveDropboxToken` | POST | `/api/{version}/customer/savedropboxtoken` | `dropbox_token`, `expires`, `meeting_id`, `refresh_token` |
 | `storage` | `saveOneDriveToken` | POST | `/api/{version}/customer/saveonedrivetoken` | `expires_in`, `meeting_id`, `onedrive_token`, `refresh_token` |
-| `meetings` | `moderatorOptions` | POST | `/api/{version}/meeting/moderatoroptions` | `meeting_id` |
 | `meetings` | `archiveMeeting` | POST | `/api/{version}/meeting/archivemeeting` | `id` |
 | `meetings` | `archivedMeetings` | POST | `/api/{version}/meeting/archivmeetinglist` | — |
 | `meetings` | `editPersonalMeeting` | POST | `/api/{version}/meeting/editpersonal_meeting` | `id`, `meeting_description`, `meeting_id`, `meeting_name`, `meeting_password` |
@@ -229,9 +235,6 @@ reachable grouped (`client.meetings.scheduleMeeting(body)`) and flat (`client.sc
 | `account` | `getAvailableFeatures` | POST | `/api/{version}/customer/available_features` | — |
 | `account` | `deleteAccount` | POST | `/api/{version}/customer/delete_account` | `email` |
 | `recordings` | `getRecording` | POST | `/api/{version}/customer/getsinglerecording` | `recording_id` |
-| `account` | `sendEmailVerification` | POST | `/api/{version}/customer/sendemailverification` | — |
-| `account` | `sendSmsVerificationCode` | POST | `/api/{version}/customer/sendsmsverificationcode` | `country_code`, `mobile` |
-| `account` | `verifySmsVerificationCode` | POST | `/api/{version}/customer/verifysmsverificationcode` | `verification_code` |
 | `analytics` | `listAnalytics` | POST | `/api/{version}/customer/analytics` | — |
 | `notifications` | `notificationCentre` | POST | `/api/{version}/customer/notification_centre` | — |
 | `notifications` | `markNotificationsRead` | POST | `/api/{version}/customer/notification_centre/read` | `ids` |
@@ -239,7 +242,6 @@ reachable grouped (`client.meetings.scheduleMeeting(body)`) and flat (`client.sc
 | `analytics` | `usageAnalytics` | POST | `/api/{version}/customer/usage_analytics` | — |
 | `analytics` | `meetingAnalytics` | POST | `/api/{version}/customer/meeting_analytics` | `meeting_id` |
 | `analytics` | `meetingFeedback` | POST | `/api/{version}/customer/meeting_feedback` | — |
-| `utility` | `getAllFeatures` | POST | `/api/{version}/all-features` | — |
 | `recordings` | `listTranscriptions` | POST | `/api/{version}/customer/transcriptionslist` | — |
 | `recordings` | `viewTranscription` | POST | `/api/{version}/customer/viewtranscription` | `transcription_id` |
 | `recordings` | `getTranscriptionQuota` | POST | `/api/{version}/customer/transcriptionquota` | — |
@@ -264,6 +266,15 @@ reachable grouped (`client.meetings.scheduleMeeting(body)`) and flat (`client.sc
 | `webinars` | `createRegistrant` | POST | `/api/{version}/webinar/registrants/create` | `room`, `email`, `first_name` |
 | `webinars` | `listRegistrants` | POST | `/api/{version}/webinar/registrants/list` | `room` |
 | `analytics` | `meetingAnalyticsV13` | POST | `/api/v1.3/customer/meeting_analytics` | `meeting_id` |
+## Development
+
+```bash
+npm ci
+npm run lint
+npm run build     # lib/ (ESM) + lib/cjs/server.js (CommonJS server entry)
+npm test          # Jest
+npm install --no-save react@17 react-dom@17 && npx jest   # run the tests on another React major
+```
 
 ## Migrating from 2.0.x
 

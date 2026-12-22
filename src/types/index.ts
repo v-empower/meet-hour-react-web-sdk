@@ -1,8 +1,8 @@
 import { MeetHourExternalAPI } from './MeetHourExternalAPI';
 declare global {
-  interface Window {
-    MeetHourExternalAPI: MeetHourExternalAPI;
-  }
+    interface Window {
+        MeetHourExternalAPI: MeetHourExternalAPI;
+    }
 }
 
 export type { MeetHourExternalAPI } from './MeetHourExternalAPI';

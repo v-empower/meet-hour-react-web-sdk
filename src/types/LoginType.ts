@@ -5,4 +5,4 @@ export default interface LoginType {
     grant_type?: string;
     password: string;
     username: string;
-  }
+}

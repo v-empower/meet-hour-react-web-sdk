@@ -1,32 +1,54 @@
 name: Web SDK CI
 on:
+  push:
+    branches: [ master ]
   pull_request:
   release:
     types:
       - published
 jobs:
-  run-ci:
+  test:
+    name: Node ${{ matrix.node }} / React ${{ matrix.react }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # Oldest maintained Node LTS and the newest Node; every supported React major.
+        node: [ '22', '26' ]
+        react: [ '17', '18', '19' ]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - name: Check the lockfile is in sync
+        run: git diff --exit-code
+      - run: npm run lint
+      - name: Build (ESM + CommonJS server entry)
+        run: npm run build
+      - name: Server entry loads in Node without React
+        run: node -e "const s = require('./lib/cjs/server.js'); if (typeof s.verifySignature !== 'function') process.exit(1)"
+      - name: Use React ${{ matrix.react }}
+        if: matrix.react != '19'
+        run: npm install --no-save --no-audit --no-fund react@${{ matrix.react }} react-dom@${{ matrix.react }}
+      - name: Unit tests
+        run: npx jest --ci
+
+  release:
+    if: github.event_name == 'release' && github.event.action == 'published'
+    needs: test
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v2
-      - uses: actions/setup-node@v2
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: '16'
+          node-version: '22'
           registry-url: 'https://registry.npmjs.org'
-      - run: npm i
-      - name: Check git status
-        run: git status
-      - name: Check git diff
-        run: git diff
-      - name: Check if the git repository is clean
-        run: exit $( git status --porcelain --untracked-files=no | head -255 | wc -l )
-      - run: npm run lint
-      - name: Build project
-        run: npm run build
-      - name: Run unit tests
-        run: npm test
+      - run: npm ci
+      - run: npm run build
       - name: Release to npm
-        if: github.event_name == 'release' && github.event.action == 'published'
         run: npm publish --access public
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
