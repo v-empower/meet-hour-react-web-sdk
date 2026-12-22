@@ -409,7 +409,7 @@ export class MeetHourClient {
             if (!text && typeof data === 'string' && data.trim()) {
                 try {
                     data = JSON.parse(data);
-                } catch (e) {
+                } catch {
                     // not JSON: keep the text
                 }
             }

@@ -210,15 +210,25 @@ export function needsMultipart(def: EndpointDefinition, body: Record<string, unk
  * @returns {void}
  */
 function appendFile(form: FormData, key: string, value: unknown): void {
+    // FormData and Blob are typed differently by the DOM and by React Native (whose append takes
+    // two arguments and whose Blob is built from strings and blobs), so they go through these
+    // loose types. React Native's Blob cannot be built from bytes: pass { uri, name, type } there.
+    type LooseForm = { append: (n: string, v: unknown, f?: string) => void; };
+    type BlobOptions = ConstructorParameters<typeof Blob>[1];
+    const append = (name: string, part: unknown, filename?: string): void =>
+        (form as unknown as LooseForm).append(name, part, filename);
+    const blobOf = (data: unknown, type?: string): Blob =>
+        new Blob([ data ] as unknown as Blob[], (type ? { type } : undefined) as unknown as BlobOptions);
+
     if (typeof Blob !== 'undefined' && value instanceof Blob) {
         const name = (value as Blob & { name?: unknown; }).name;
 
-        form.append(key, value, typeof name === 'string' && name ? name : key);
+        append(key, value, typeof name === 'string' && name ? name : key);
 
         return;
     }
     if (value instanceof Uint8Array || value instanceof ArrayBuffer) {
-        form.append(key, new Blob([ value as BlobPart ]), key);
+        append(key, blobOf(value), key);
 
         return;
     }
@@ -227,17 +237,15 @@ function appendFile(form: FormData, key: string, value: unknown): void {
     if ('data' in obj) {
         const type = typeof obj['contentType'] === 'string' ? obj['contentType'] : undefined;
         const data = obj['data'];
-        const blob = typeof Blob !== 'undefined' && data instanceof Blob && !type
-            ? data
-            : new Blob([ data as BlobPart ], type ? { type } : undefined);
+        const blob = typeof Blob !== 'undefined' && data instanceof Blob && !type ? data : blobOf(data, type);
 
-        form.append(key, blob, typeof obj['filename'] === 'string' && obj['filename'] ? obj['filename'] : key);
+        append(key, blob, typeof obj['filename'] === 'string' && obj['filename'] ? obj['filename'] : key);
 
         return;
     }
 
     // React Native: FormData takes { uri, name, type } as it is.
-    form.append(key, value as unknown as Blob);
+    append(key, value);
 }
 
 /**
@@ -287,7 +295,7 @@ export function parseMaybeJson(data: unknown): unknown {
     }
     try {
         return JSON.parse(data);
-    } catch (e) {
+    } catch {
         return data;
     }
 }
