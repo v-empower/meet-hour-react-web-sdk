@@ -769,7 +769,7 @@ export class MeetHourClient {
         return this.call<T>('saveOneDriveToken', body);
     }
 
-    /** POST meeting/archivemeeting · required: id */
+    /** POST meeting/archivemeeting · send id or meeting_id */
     archiveMeeting<T = MeetHourResponse>(body: ArchiveMeetingRequest): Promise<T> {
         return this.call<T>('archiveMeeting', body);
     }

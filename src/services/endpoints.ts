@@ -10,8 +10,6 @@ export interface EndpointDefinition {
     multipart?: readonly string[];
     optional: readonly string[];
     path: string;
-    /** Set while the portal change behind the endpoint is not deployed yet. */
-    pending?: string;
     required: readonly string[];
     /** 'text': the body is returned as a string (CSV), not decoded JSON. */
     response?: 'text';
@@ -130,7 +128,7 @@ export const ENDPOINTS = {
     saveOneDriveToken: { module: 'storage', http: 'POST', path: 'customer/saveonedrivetoken', versioned: true, auth: true,
         required: ['expires_in', 'meeting_id', 'onedrive_token', 'refresh_token'], optional: [] },
     archiveMeeting: { module: 'meetings', http: 'POST', path: 'meeting/archivemeeting', versioned: true, auth: true,
-        required: ['id'], optional: ['meeting_id', 'send_calendar_invite'] },
+        required: [], optional: ['id', 'meeting_id', 'send_calendar_invite'] },
     archivedMeetings: { module: 'meetings', http: 'POST', path: 'meeting/archivmeetinglist', versioned: true, auth: true,
         required: [], optional: ['filter_by_subscription_id', 'limit', 'page', 'show_all'] },
     editPersonalMeeting: { module: 'meetings', http: 'POST', path: 'meeting/editpersonal_meeting', versioned: true, auth: true,
@@ -240,13 +238,13 @@ export const ENDPOINTS = {
     listWebinarPayments: { module: 'webinars', http: 'POST', path: 'webinar/payments/list', versioned: true, auth: true,
         required: [], optional: ['room', 'meeting_id'] },
     listParticipants: { module: 'webinars', http: 'POST', path: 'webinar/participants/list', versioned: true, auth: true,
-        required: [], optional: ['room', 'meeting_id'], pending: 'portal PR #1581' },
+        required: [], optional: ['room', 'meeting_id'] },
     addParticipant: { module: 'webinars', http: 'POST', path: 'webinar/participants/add', versioned: true, auth: true,
-        required: ['name', 'role'], optional: ['room', 'meeting_id', 'email', 'initial_destination', 'id', 'notify'], pending: 'portal PR #1581' },
+        required: ['name', 'role'], optional: ['room', 'meeting_id', 'email', 'initial_destination', 'id', 'notify'] },
     updateParticipant: { module: 'webinars', http: 'POST', path: 'webinar/participants/update', versioned: true, auth: true,
-        required: [], optional: ['room', 'meeting_id', 'participant_id', 'email', 'role', 'initial_destination', 'name', 'notify'], pending: 'portal PR #1581' },
+        required: [], optional: ['room', 'meeting_id', 'participant_id', 'email', 'role', 'initial_destination', 'name', 'notify'] },
     removeParticipant: { module: 'webinars', http: 'POST', path: 'webinar/participants/remove', versioned: true, auth: true,
-        required: [], optional: ['room', 'meeting_id', 'participant_id', 'email', 'notify'], pending: 'portal PR #1581' },
+        required: [], optional: ['room', 'meeting_id', 'participant_id', 'email', 'notify'] },
     meetingAnalyticsV13: { module: 'analytics', http: 'POST', path: 'api/v1.3/customer/meeting_analytics', versioned: false, auth: true,
         required: ['meeting_id'], optional: ['date'] },
 } as const;

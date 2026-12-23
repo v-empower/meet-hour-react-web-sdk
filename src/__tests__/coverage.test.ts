@@ -62,10 +62,8 @@ describe('coverage of spec/endpoints.json', () => {
 
     it.each(spec.endpoints.map(e => [ e.name, e ]))('%s matches the spec', (_name, e) => {
         const ep = e as SpecEndpoint;
-        // The shared endpoint table may still carry the old `pending` marker; the catalogue no longer has it.
-        const { pending: _pending, ...def } = (ENDPOINTS as any)[ep.name];
 
-        expect(def).toEqual({
+        expect((ENDPOINTS as any)[ep.name]).toEqual({
             auth: ep.auth,
             http: ep.http,
             module: ep.module,

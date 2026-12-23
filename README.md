@@ -261,7 +261,7 @@ verification, moderator options, ...) are private and not part of the SDK.
 | `storage` | `saveDefaultLiveStreamSettings` | POST | `/api/{version}/customer/default_livestream_settings` | — |
 | `storage` | `saveDropboxToken` | POST | `/api/{version}/customer/savedropboxtoken` | `dropbox_token`, `expires`, `meeting_id`, `refresh_token` |
 | `storage` | `saveOneDriveToken` | POST | `/api/{version}/customer/saveonedrivetoken` | `expires_in`, `meeting_id`, `onedrive_token`, `refresh_token` |
-| `meetings` | `archiveMeeting` | POST | `/api/{version}/meeting/archivemeeting` | `id` |
+| `meetings` | `archiveMeeting` | POST | `/api/{version}/meeting/archivemeeting` | `id` or `meeting_id` |
 | `meetings` | `archivedMeetings` | POST | `/api/{version}/meeting/archivmeetinglist` | — |
 | `meetings` | `editPersonalMeeting` | POST | `/api/{version}/meeting/editpersonal_meeting` | `id`, `meeting_description`, `meeting_id`, `meeting_name`, `meeting_password` |
 | `meetings` | `cancelMeeting` | POST | `/api/{version}/meeting/cancelmeeting` | `meeting_id` |
