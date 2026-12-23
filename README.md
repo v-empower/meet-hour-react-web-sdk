@@ -181,8 +181,8 @@ Webinar audience settings (`setup.visitors`, `visitorsToggleMode`) and `allow_jo
   booleans as `1` / `0`); without a file it is JSON as usual. Empty lists can't be expressed in a form: send those in a
   call without a file.
 - `exportRegistrants` returns the registrants as **CSV text** (a string, not JSON); errors still raise `MeetHourApiError`.
-- `listParticipants`, `addParticipant` (`name` and `role` required), `updateParticipant` and `removeParticipant` are
-  **available once portal PR #1581 is deployed**; until then the API answers 404.
+- `listParticipants`, `addParticipant` (`name` and `role` required), `updateParticipant` and `removeParticipant` manage
+  a webinar's participants.
 
 ```ts
 await client.webinars.updateRegistration({ room, mode: 'page', capacity: 200, banner: fileInput.files[0],
@@ -316,10 +316,10 @@ verification, moderator options, ...) are private and not part of the SDK.
 | `webinars` | `importRegistrants` | POST | `/api/{version}/webinar/registrants/import` | — |
 | `webinars` | `exportRegistrants` (returns CSV text) | POST | `/api/{version}/webinar/registrants/export` | — |
 | `webinars` | `listWebinarPayments` | POST | `/api/{version}/webinar/payments/list` | — |
-| `webinars` | `listParticipants` (available once portal #1581 is deployed) | POST | `/api/{version}/webinar/participants/list` | — |
-| `webinars` | `addParticipant` (available once portal #1581 is deployed) | POST | `/api/{version}/webinar/participants/add` | `name`, `role` |
-| `webinars` | `updateParticipant` (available once portal #1581 is deployed) | POST | `/api/{version}/webinar/participants/update` | — |
-| `webinars` | `removeParticipant` (available once portal #1581 is deployed) | POST | `/api/{version}/webinar/participants/remove` | — |
+| `webinars` | `listParticipants` | POST | `/api/{version}/webinar/participants/list` | — |
+| `webinars` | `addParticipant` | POST | `/api/{version}/webinar/participants/add` | `name`, `role` |
+| `webinars` | `updateParticipant` | POST | `/api/{version}/webinar/participants/update` | — |
+| `webinars` | `removeParticipant` | POST | `/api/{version}/webinar/participants/remove` | — |
 | `analytics` | `meetingAnalyticsV13` | POST | `/api/v1.3/customer/meeting_analytics` | `meeting_id` |
 ```bash
 npm ci
