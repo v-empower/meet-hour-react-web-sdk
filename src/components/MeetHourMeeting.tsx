@@ -1,6 +1,5 @@
 import React, {
     ReactElement,
-    useCallback,
     useEffect,
     useMemo,
     useRef,
@@ -14,7 +13,18 @@ import { buildInterfaceConfig, generateComponentId } from '../utils';
 
 /**
  * Returns the MeetHourMeeting Component with access to a custom External API
- * to be used as-it-is in React projects
+ * to be used as-it-is in React projects.
+ *
+ * The meeting is created when the External API script has loaded and is disposed
+ * (iframe removed, listeners dropped) when the component unmounts.
+ *
+ * When `domain`, `roomName`, `apiKey`, `jwt`, `pcode` or `release` change, the current
+ * meeting is disposed and a new one is created with the new values. The other options
+ * (`configOverwrite`, `interfaceConfigOverwrite`, `themeMode`, `disableThemeMode`, `userInfo`,
+ * `devices`, `invitees`, `width`, `height`, `e2eeKey`, `credentialless`, `eventHandlers`) are
+ * read when the meeting is created: to apply new values for them, give the component a new
+ * React `key` so it is mounted again. Changing `onReadyToClose`, `onVideoConferenceJoined` or
+ * `onVideoConferenceLeft` does not recreate the meeting; the latest callback is called.
  *
  * @param {IMeetHourMeetingProps} props the component's props
  * @returns {ReactElement} the `MeetHourMeeting` Component
@@ -22,8 +32,8 @@ import { buildInterfaceConfig, generateComponentId } from '../utils';
   ```js
     <MeetHourMeeting
         domain='meethour.io'
-        roomName: 'TestRoom'
-        apiKey: '' // This you will get in Developers Page.
+        roomName='TestRoom'
+        apiKey='' // From the Developers page of the Meet Hour portal.
     />
   ```
  */
@@ -44,6 +54,7 @@ const MeetHourMeeting = ({
     onApiReady,
     onReadyToClose,
     getIFrameRef,
+    getParentNodeRef,
     width,
     height,
     e2eeKey,
@@ -55,112 +66,151 @@ const MeetHourMeeting = ({
     onVideoConferenceLeft
 }: IMeetHourMeetingProps): ReactElement => {
     const [ loading, setLoading ] = useState(true);
-    const [ apiLoaded, setApiLoaded ] = useState(false);
-    const externalApi = useRef<MeetHourExternalAPI | undefined>(undefined);
+    const [ ExternalApi, setExternalApi ] = useState<MeetHourExternalAPI>();
     const apiRef = useRef<IMeetHourExternalApi | undefined>(undefined);
     const meetingRef = useRef<HTMLDivElement>(null);
-    const componentId = useMemo(() =>
-        generateComponentId('MeetHourMeeting'), [ generateComponentId ]);
+    const componentId = useMemo(() => generateComponentId('MeetHourMeeting'), []);
+
+    // Latest values of the props that are read only when a meeting is created, and of the
+    // callbacks, so that changing them does not recreate the meeting.
+    const latest = useRef({
+        configOverwrite,
+        credentialless,
+        devices,
+        disableThemeMode,
+        e2eeKey,
+        eventHandlers,
+        getIFrameRef,
+        getParentNodeRef,
+        height,
+        interfaceConfigOverwrite,
+        invitees,
+        onApiReady,
+        onReadyToClose,
+        onVideoConferenceJoined,
+        onVideoConferenceLeft,
+        themeMode,
+        userInfo,
+        width
+    });
+
+    latest.current = {
+        configOverwrite,
+        credentialless,
+        devices,
+        disableThemeMode,
+        e2eeKey,
+        eventHandlers,
+        getIFrameRef,
+        getParentNodeRef,
+        height,
+        interfaceConfigOverwrite,
+        invitees,
+        onApiReady,
+        onReadyToClose,
+        onVideoConferenceJoined,
+        onVideoConferenceLeft,
+        themeMode,
+        userInfo,
+        width
+    };
 
     useEffect(() => {
+        let active = true;
+
         fetchExternalApi(apiBaseURL, apiKey, release)
             .then((api: MeetHourExternalAPI) => {
-                externalApi.current = api;
-                setApiLoaded(true);
+                active && setExternalApi(() => api);
             })
             .catch((e: Error) => console.error(e.message));
+
+        return () => {
+            active = false;
+        };
     }, []);
 
-    // eslint-disable-next-line @typescript-eslint/no-shadow
-    const loadIFrame = useCallback((MeetHourExternalAPI: MeetHourExternalAPI) => {
-        apiRef.current = new MeetHourExternalAPI(domain, {
+    useEffect(() => {
+        if (!ExternalApi || !meetingRef.current) {
+            return;
+        }
+
+        const options = latest.current;
+        const api = new ExternalApi(domain, {
             roomName,
-            configOverwrite,
-            interfaceConfigOverwrite: buildInterfaceConfig(interfaceConfigOverwrite, themeMode, disableThemeMode),
+            configOverwrite: options.configOverwrite,
+            interfaceConfigOverwrite: buildInterfaceConfig(
+                options.interfaceConfigOverwrite,
+                options.themeMode,
+                options.disableThemeMode
+            ),
             jwt,
             apiKey,
             pcode,
-            invitees,
-            devices,
-            userInfo,
+            invitees: options.invitees,
+            devices: options.devices,
+            userInfo: options.userInfo,
             release,
-            width,
-            height,
-            e2eeKey,
-            credentialless,
+            width: options.width,
+            height: options.height,
+            e2eeKey: options.e2eeKey,
+            credentialless: options.credentialless,
             parentNode: meetingRef.current
         });
+
+        apiRef.current = api;
         setLoading(false);
-        if (apiRef.current) {
-            typeof onApiReady === 'function' && onApiReady(apiRef.current);
-            apiRef.current.on('readyToClose', () => {
-                typeof onReadyToClose === 'function' && onReadyToClose();
+
+        api.on('readyToClose', () => {
+            const { onReadyToClose: onClose } = latest.current;
+
+            typeof onClose === 'function' && onClose();
+        });
+
+        typeof options.onVideoConferenceJoined === 'function'
+            && api.on('videoConferenceJoined', (event: any) => {
+                const { onVideoConferenceJoined: onJoined } = latest.current;
+
+                typeof onJoined === 'function' && onJoined(event);
             });
-            typeof onVideoConferenceJoined === 'function'
-                && apiRef.current.on('videoConferenceJoined', onVideoConferenceJoined);
-            typeof onVideoConferenceLeft === 'function'
-                && apiRef.current.on('videoConferenceLeft', onVideoConferenceLeft);
-            if (eventHandlers) {
-                Object.entries(eventHandlers).forEach(([ name, handler ]) => {
-                    typeof handler === 'function' && apiRef.current?.on(name, handler);
-                });
+
+        typeof options.onVideoConferenceLeft === 'function'
+            && api.on('videoConferenceLeft', (event: any) => {
+                const { onVideoConferenceLeft: onLeft } = latest.current;
+
+                typeof onLeft === 'function' && onLeft(event);
+            });
+
+        if (options.eventHandlers) {
+            Object.entries(options.eventHandlers).forEach(([ name, handler ]) => {
+                typeof handler === 'function' && api.on(name, handler);
+            });
+        }
+
+        typeof options.onApiReady === 'function' && options.onApiReady(api);
+
+        if (typeof options.getParentNodeRef === 'function') {
+            options.getParentNodeRef(meetingRef.current);
+        }
+
+        if (typeof options.getIFrameRef === 'function' && typeof api.getIFrame === 'function') {
+            const iframe = api.getIFrame();
+
+            iframe && options.getIFrameRef(iframe);
+        }
+
+        return () => {
+            apiRef.current = undefined;
+            try {
+                typeof api.dispose === 'function' && api.dispose();
+            } catch (e) {
+                console.error(e);
             }
-            if (meetingRef.current && typeof getIFrameRef === 'function') {
-                getIFrameRef(meetingRef.current);
-            }
-        }
-    }, [
-        apiRef,
-        meetingRef,
-        onApiReady,
-        onReadyToClose,
-        getIFrameRef,
-        domain,
-        apiBaseURL,
-        apiKey,
-        roomName,
-        configOverwrite,
-        interfaceConfigOverwrite,
-        jwt,
-        pcode,
-        invitees,
-        devices,
-        userInfo,
-        width,
-        height,
-        e2eeKey,
-        credentialless,
-        themeMode,
-        disableThemeMode,
-        eventHandlers,
-        onVideoConferenceJoined,
-        onVideoConferenceLeft
-    ]);
-
-    useEffect(() => {
-        if (apiLoaded && !apiRef.current) {
-            if (externalApi.current) {
-                loadIFrame(externalApi.current);
-            }
-        }
-    }, [ apiLoaded, loadIFrame ]);
-
-    const renderLoadingSpinner = useCallback(() => {
-        if (!Spinner) {
-            return null;
-        }
-        if (!loading || apiRef.current) {
-            return null;
-        }
-
-
-        // @ts-ignore
-        return <Spinner />;
-    }, [ Spinner, apiRef.current ]);
+        };
+    }, [ ExternalApi, domain, roomName, apiKey, jwt, pcode, release ]);
 
     return (
         <React.Fragment>
-            {renderLoadingSpinner()}
+            {Spinner && loading ? <Spinner /> : null}
             <div
                 id = { componentId }
                 key = { componentId }

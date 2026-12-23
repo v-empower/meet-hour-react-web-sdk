@@ -10,7 +10,7 @@ import { ThemeMode } from './requests';
 export default interface IMeetingProps {
 
     /**
-     * Host the external API script is loaded from. Default `api.meethour.io`.
+     * The host the External API script is loaded from. Defaults to `api.meethour.io`.
      */
     apiBaseURL?: string;
 
@@ -64,14 +64,20 @@ export default interface IMeetingProps {
 
     /**
      * Handlers for any external API event, e.g. `{ videoConferenceJoined: e => ..., participantLeft: e => ... }`.
-     * Registered when the meeting loads.
+     * Registered when the meeting is created; give the component a new `key` to change them.
      */
     eventHandlers?: MeetHourEventHandlers;
 
     /**
-     * The parent node used by the IFrame.
+     * Called with the meeting's iframe element once it is created (e.g. to style it).
+     * Before 2.1.0 this received the wrapper div; use `getParentNodeRef` for that.
      */
-    getIFrameRef?: (parentNode: HTMLDivElement) => void;
+    getIFrameRef?: (iframe: HTMLIFrameElement) => void;
+
+    /**
+     * Called with the wrapper div that holds the meeting's iframe once it is created.
+     */
+    getParentNodeRef?: (parentNode: HTMLDivElement) => void;
 
     /**
      * Height of the iframe (number = px, or a CSS size such as '100%'). Default '100%'.
@@ -122,7 +128,8 @@ export default interface IMeetingProps {
     pcode?: string;
 
     /**
-     * The external API release to load. Expected format: `v2.4.6`.
+     * The Meet Hour External API release to load from `apiBaseURL`.
+     * Expects the following format: `v2.4.6`. Defaults to the SDK's tested release.
      */
     release?: string;
 

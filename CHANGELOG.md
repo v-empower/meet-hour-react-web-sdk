@@ -8,7 +8,7 @@
   `exportRegistrants` (CSV text) and `listWebinarPayments`; `scheduleWebinar` takes `registration` and `notify`.
   Typed settings: `WebinarRegistrationSettings`, `WebinarRegistrationQuestion`, `WebinarLanding`, `WebinarPrice`
   (major units), `WebinarReminderOffset`, `WebinarRegistrantInput`.
-- Webinar participants (portal PR #1581, available once it is deployed): `listParticipants`, `addParticipant`,
+- Webinar participants (portal PR v-empower/MeetHour-Dashboard-Laravel#1581): `listParticipants`, `addParticipant`,
   `updateParticipant`, `removeParticipant`.
 - File uploads: endpoints with file fields send `multipart/form-data` when a file (`Blob` / `File`, bytes or
   `{ data, filename, contentType }`) is given, with nested fields in bracket notation; otherwise JSON.
@@ -29,7 +29,8 @@
   `verifySignature(rawBody, signature, secret)` (HMAC-SHA256, constant-time) and `parseEvent(rawBody)` for webhooks.
 - `forgotPassword` posts to `/api/v1.2/forgotpassword`.
 - `MeetHourMeeting`: `themeMode`, `disableThemeMode`, `eventHandlers`, `onVideoConferenceJoined`,
-  `onVideoConferenceLeft`, `width`, `height`, `e2eeKey`, `credentialless`; `apiBaseURL` is optional.
+  `onVideoConferenceLeft`, `width`, `height`, `e2eeKey`, `credentialless`, `getParentNodeRef` (the wrapper `<div>`);
+  `apiBaseURL` is optional.
 - Typings for every external API event (`MeetHourEventName`, `MEETHOUR_EVENTS`) and command (`MeetHourCommandName`),
   plus `listBreakoutRooms`.
 - Jest tests, including a coverage test that fails if an endpoint in `spec/endpoints.json` has no method, and a live
@@ -40,6 +41,16 @@
 - CI matrix: Node 22 and 26 × React 17, 18 and 19 (lint, build, server-entry load check, Jest).
 
 ### Changed
+- `getIFrameRef` now receives the meeting's `<iframe>` element, as its name says. It used to receive the wrapper
+  `<div>`: use the new `getParentNodeRef` for that.
+- `MeetHourMeeting` lifecycle: changing `domain`, `roomName`, `apiKey`, `jwt`, `pcode` or `release` disposes the
+  current meeting and creates a new one. The other options (`configOverwrite`, `interfaceConfigOverwrite`, theme,
+  size, `userInfo`, `devices`, `invitees`, `eventHandlers`, ...) are read when the meeting is created; give the
+  component a new `key` to apply new values (see the README). Changing `onReadyToClose`, `onVideoConferenceJoined` or
+  `onVideoConferenceLeft` does not recreate the meeting, and the latest callback is the one called.
+- `IMeetHourExternalApi`: removed `getCustomAvatarBackgrounds`, `getDeploymentInfo`, `isModerationOn` and
+  `isParticipantForceMuted`, which the v2.4.6 External API does not have; `getIFrame()` returns `HTMLIFrameElement`.
+- The `release` prop is documented as a Meet Hour External API release (e.g. `v2.4.6`).
 - Visitors mode removed from meetings (portal PR v-empower/MeetHour-Dashboard-Laravel#1579): `enable_visitors_mode`,
   `visitors_toggle_mode` and `visitors_auto_promote` are no longer in the `scheduleMeeting` / `editMeeting` request
   types; the API accepts and ignores them. They were never in a released type, so nothing is deprecated.
@@ -56,6 +67,9 @@
 - `API_BASE_URL` and the other constants stay in `src/constants`; the client keeps no module-level state.
 
 ### Fixed
+- `MeetHourMeeting` disposes the External API (removes the iframe and its listeners) when it unmounts; before, every
+  remount left the old meeting running.
+- README: the example link points to the React example folder (the old path 404s); `apiBaseUR` typo.
 - `login` / `refreshToken` reject with `MeetHourApiError` when the answer has no `access_token`: wrong credentials
   come back as HTTP 200 with `{ "error": "invalid_grant", ... }`. The error keeps the status as received, takes its
   message from `error_description`, `message` or `error`, and its `code` from `error` (e.g. `invalid_grant`).
@@ -69,3 +83,7 @@
 
 ### Removed
 - Committed `.DS_Store` files.
+
+## 2.0.6
+
+- `completedMeetings` calls `meeting/completedmeetings`. Tagged on GitHub; not published to npm (2.1.0 includes it).

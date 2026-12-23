@@ -21,10 +21,11 @@ export function getAct(): (cb: () => Promise<void> | void) => Promise<void> {
  * Mounts an element into a fresh container inside `act`.
  *
  * @param {React.ReactElement} element - What to render.
- * @returns {Promise<Object>} The container and an unmount function.
+ * @returns {Promise<Object>} The container, a rerender function (new props, same instance) and an unmount function.
  */
 export async function render(element: React.ReactElement): Promise<{
     container: HTMLElement;
+    rerender: (next: React.ReactElement) => Promise<void>;
     unmount: () => Promise<void>;
 }> {
     const act = getAct();
@@ -43,6 +44,15 @@ export async function render(element: React.ReactElement): Promise<{
 
     return {
         container,
+        rerender: async (next: React.ReactElement) => {
+            await act(async () => {
+                if (root) {
+                    root.render(next);
+                } else {
+                    (ReactDOM as any).render(next, container);
+                }
+            });
+        },
         unmount: async () => {
             await act(async () => {
                 if (root) {

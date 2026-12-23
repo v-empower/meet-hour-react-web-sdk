@@ -24,8 +24,9 @@ Meet Hour is 100% free video conference solution with End to End Encrypted and m
 
 # MeetHour SDK Implementation - Steps
 
-1. SDK Example Link - https://github.com/v-empower/MeetHour-Web-MobileSDKs
-2. API Documentation Link - https://docs.v-empower.com/docs/MeetHour-API/
+1. Sign up at [meethour.io](https://meethour.io) on the Developer plan or higher, then get your API key and OAuth client from the Developers page of the [portal](https://portal.meethour.io). The free trial is 2 days without a card, or 5 days if you add a card.
+2. SDK Example Link - https://github.com/v-empower/MeetHour-Web-MobileSDKs
+3. API Documentation Link - https://docs.v-empower.com/docs/MeetHour-API/
 
 ## NPM Package
 ```
@@ -363,7 +364,7 @@ This library exposes two components with similar properties, intended for differ
 To be used with custom domains as-it-is in React projects:
 
 ```js
-<MeetHourMeeting domain={YOUR_DOMAIN} roomName={YOUR_ROOM_NAME} apiKey={} apiBaseUR={} jwt={} pcode={} />
+<MeetHourMeeting domain={YOUR_DOMAIN} roomName={YOUR_ROOM_NAME} apiKey={} apiBaseURL={} jwt={} pcode={} />
 ```
 
 ##### Properties specific to the `MeetHourMeeting` component
@@ -377,7 +378,7 @@ Optional. Field used to retrieve the external_api.js file that initializes the I
 Required. String used when joining the meeting.
 
 
-###### `apiKey` (Meeting ID)
+###### `apiKey`
 
 Required. You will get apiKey from Developers page of Meet Hour Dashboard (https://portal.meethour.io).
 
@@ -393,14 +394,31 @@ Optional. Encrypted passcode of Meet Hour Meeting.
 
 Optional. api.meethour.io as your default value.
 
+###### `release`
+
+Optional. The External API release to load, for example `v2.4.6`. If omitted, the SDK loads the release it was tested with.
+
 ###### `getIFrameRef`
 
-Optional. Callback to retrieve the parent node of the IFrame for more control (e.g. styling).
+Optional. Callback that receives the meeting's `<iframe>` element once it is created, for more control (e.g. styling).
 
 ```js
 <MeetHourMeeting
     ...
-    getIFrameRef = { iframeRef => { iframeRef.style.height = '700px'; } }
+    getIFrameRef = { iframe => { iframe.style.height = '700px'; } }
+/>
+```
+
+From 2.1.0 this receives the iframe itself. Before 2.1.0 it received the wrapper `<div>`; to keep that, use `getParentNodeRef`.
+
+###### `getParentNodeRef`
+
+Optional. Callback that receives the wrapper `<div>` that holds the iframe.
+
+```js
+<MeetHourMeeting
+    ...
+    getParentNodeRef = { parentNode => { parentNode.style.height = '700px'; } }
 />
 ```
 
@@ -465,9 +483,26 @@ All event names are exported as `MEETHOUR_EVENTS` / `MeetHourEventName`; command
 Iframe size (number = px or a CSS size, default `100%`), the experimental end-to-end encryption key, and whether the
 iframe is created as credentialless.
 
+##### Lifecycle and prop changes
+
+- The meeting is created once the External API script has loaded, and it is disposed (the iframe is removed and its listeners dropped) when the component unmounts.
+- When `domain`, `roomName`, `apiKey`, `jwt`, `pcode` or `release` change, the current meeting is disposed and a new one is created with the new values.
+- `configOverwrite`, `interfaceConfigOverwrite`, `themeMode`, `disableThemeMode`, `userInfo`, `devices`, `invitees`, `width`, `height`, `e2eeKey`, `credentialless` and `eventHandlers` are read when the meeting is created. To apply new values for them, give the component a new React `key`, which mounts it again:
+
+```js
+<MeetHourMeeting
+    key={`${roomName}-${displayName}`}
+    roomName={roomName}
+    userInfo={{ displayName, email }}
+    ...
+/>
+```
+
+- Changing `onApiReady`, `onReadyToClose`, `onVideoConferenceJoined`, `onVideoConferenceLeft`, `getIFrameRef` or `getParentNodeRef` does not recreate the meeting; the latest `onReadyToClose`, `onVideoConferenceJoined` and `onVideoConferenceLeft` are the ones called.
+
 ## Example
 
-Install and run the project from the sample SDK from here - https://github.com/v-empower/MeetHour-Web-MobileSDKs/Web/Web-ReactSDK
+Install and run the React example project from here - https://github.com/v-empower/MeetHour-Web-MobileSDKs/tree/master/Web/Javascript/React
 
 # Library & SDK
 
