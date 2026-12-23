@@ -1,0 +1,17 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "module": "node16",
+    "moduleResolution": "node16",
+    "target": "es2022",
+    "declaration": false,
+    "outDir": "./lib/cjs"
+  },
+  "include": [
+    "src/server.ts"
+  ],
+  "exclude": [
+    "node_modules",
+    "src/__tests__/**"
+  ]
+}

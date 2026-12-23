@@ -1,48 +1,36 @@
 /* eslint-disable */
-
-import { shallow } from 'enzyme';
-import toJson from 'enzyme-to-json';
 import * as React from 'react';
+
+jest.mock('../init', () => ({
+    fetchExternalApi: jest.fn(() => new Promise(() => undefined))
+}));
 
 import { API_BASE_URL, DEFAULT_DOMAIN } from '../constants';
 import { MeetHourMeeting } from '../index';
-import { IMeetHourExternalApi } from '../types';
+import { render } from '../test-helpers/render';
 
 describe('MeetHourMeeting component', () => {
-    it('should render correctly', () => {
-        const props = {
-            domain: DEFAULT_DOMAIN,
-            apiBaseURL: API_BASE_URL,
-            apiKey: '653ca41a235215ed4531959c9b4b217b91c41324e1949aae9f09f5c4d505fcb6',
-            roomName: 'TestingMeetHourMeetingComponent',
-            onApiReady: (externalApi: IMeetHourExternalApi) => {
-                console.log(externalApi);
-            }
-        };
+    it('should render the meeting container', async () => {
+        const { container, unmount } = await render(<MeetHourMeeting
+            apiBaseURL = { API_BASE_URL }
+            apiKey = 'test-api-key'
+            domain = { DEFAULT_DOMAIN }
+            roomName = 'TestingMeetHourMeetingComponent' />);
+        const div = container.querySelector('div');
 
-        const wrapper = shallow(<MeetHourMeeting {...props} />);
-        const snapshot = toJson(wrapper);
-
-
-        // Overwrite non-deterministic fields
-        snapshot.children[0].props.id = 'test';
-        snapshot.children[0].props.key = 'test';
-        expect(snapshot).toMatchSnapshot();
+        expect(div).toBeTruthy();
+        expect(div!.id).toMatch(/^MeetHourMeeting-\d+$/);
+        await unmount();
     });
 
-    it('should render iframe', () => {
-        const props = {
-            domain: DEFAULT_DOMAIN,
-            roomName: 'TestingMeetIFrame',
-            apiBaseURL: API_BASE_URL,
-            apiKey: '653ca41a235215ed4531959c9b4b217b91c41324e1949aae9f09f5c4d505fcb6',
-            onApiReady: (externalApi: IMeetHourExternalApi) => {
-                console.log(externalApi);
-            }
-        };
-        const wrapper = shallow(<MeetHourMeeting {...props} />);
-        const iframe = wrapper.find('iframe');
+    it('should show the spinner while the external API loads', async () => {
+        const Spinner = () => <span className = 'spinner'>loading</span>;
+        const { container, unmount } = await render(<MeetHourMeeting
+            apiKey = 'test-api-key'
+            roomName = 'TestingSpinner'
+            spinner = { Spinner } />);
 
-        expect(iframe).toBeTruthy();
+        expect(container.querySelector('.spinner')).toBeTruthy();
+        await unmount();
     });
 });

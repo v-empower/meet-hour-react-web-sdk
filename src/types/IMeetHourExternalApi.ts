@@ -1,5 +1,7 @@
 import EventEmitter from 'events';
 
+import { MeetHourCommandName } from './MeetHourEvents';
+
 export default interface IMeetHourExternalApi extends EventEmitter {
 
     /**
@@ -30,15 +32,13 @@ export default interface IMeetHourExternalApi extends EventEmitter {
     /**
      * Executes command.
      */
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    executeCommand: (name: string, ...args: any[] | undefined[]) => void;
+    executeCommand: (name: MeetHourCommandName | string, ...args: any[] | undefined[]) => void;
 
     /**
      * Executes commands.
      * The keys of the object parameter are the commands that will be executed and the
      * values are the arguments for the command.
      */
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     executeCommands: (commands: { [command: string]: any[] | undefined[]; }) => void;
 
     /**
@@ -62,16 +62,6 @@ export default interface IMeetHourExternalApi extends EventEmitter {
     getCurrentDevices: () => Promise<object[]>;
 
     /**
-     * Returns any custom avatars backgrounds.
-     */
-    getCustomAvatarBackgrounds: () => Promise<string[]>;
-
-    /**
-     * Gets the deployment info.
-     */
-    getDeploymentInfo: () => Promise<object>;
-
-    /**
      * Returns the display name of a participant.
      */
     getDisplayName: (participantId: string) => string;
@@ -84,7 +74,7 @@ export default interface IMeetHourExternalApi extends EventEmitter {
     /**
      * Returns the IFrame that loads the Meet Hour External API.
      */
-    getIFrame: () => HTMLElement;
+    getIFrame: () => HTMLIFrameElement;
 
     /**
      * Returns the current livestream url.
@@ -128,7 +118,7 @@ export default interface IMeetHourExternalApi extends EventEmitter {
     /**
      * Returns whether the device change is available.
      */
-    isDeviceChangeAvailable: () => Promise<boolean>;
+    isDeviceChangeAvailable: (deviceType?: string) => Promise<boolean>;
 
     /**
      * Returns whether the device list is available.
@@ -136,19 +126,9 @@ export default interface IMeetHourExternalApi extends EventEmitter {
     isDeviceListAvailable: () => Promise<boolean>;
 
     /**
-     * Returns the moderation on status on the given mediaType.
-     */
-    isModerationOn: () => Promise<boolean>;
-
-    /**
      * Returns whether multiple audio input is supported.
      */
     isMultipleAudioInputSupported: () => Promise<boolean>;
-
-    /**
-     * Returns force muted status of the given participant id for the given media type.
-     */
-    isParticipantForceMuted: (participantId: string, mediaType: string) => Promise<boolean>;
 
     /**
      * Returns screen sharing status.
@@ -164,6 +144,11 @@ export default interface IMeetHourExternalApi extends EventEmitter {
      * Returns the audio mute status.
      */
     isVideoMuted: () => Promise<boolean>;
+
+    /**
+     * Returns the breakout rooms of the conference.
+     */
+    listBreakoutRooms: () => Promise<object>;
 
     /**
      * Pins a participant's video on to the stage view.
