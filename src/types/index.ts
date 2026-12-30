@@ -1,8 +1,8 @@
 import { MeetHourExternalAPI } from './MeetHourExternalAPI';
 declare global {
-  interface Window {
-    MeetHourExternalAPI: MeetHourExternalAPI;
-  }
+    interface Window {
+        MeetHourExternalAPI: MeetHourExternalAPI;
+    }
 }
 
 export type { MeetHourExternalAPI } from './MeetHourExternalAPI';
@@ -18,3 +18,5 @@ export { default as RecordingsList } from './RecordingsList';
 export { default as RefreshTokenType } from './RefreshTokenType';
 export { default as ScheduleMeetingType } from './ScheduleMeetingType';
 export { UserObjectType } from './ScheduleMeetingType';
+export type { MeetHourCommandName, MeetHourEventHandlers, MeetHourEventName } from './MeetHourEvents';
+export { MEETHOUR_EVENTS } from './MeetHourEvents';
