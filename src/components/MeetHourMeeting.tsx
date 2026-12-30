@@ -9,7 +9,7 @@ import React, {
 import { DEFAULT_DOMAIN } from '../constants';
 import { fetchExternalApi } from '../init';
 import { IMeetHourExternalApi, IMeetHourMeetingProps, MeetHourExternalAPI } from '../types';
-import { generateComponentId } from '../utils';
+import { buildInterfaceConfig, generateComponentId } from '../utils';
 
 /**
  * Returns the MeetHourMeeting Component with access to a custom External API
@@ -20,9 +20,11 @@ import { generateComponentId } from '../utils';
  *
  * When `domain`, `roomName`, `apiKey`, `jwt`, `pcode` or `release` change, the current
  * meeting is disposed and a new one is created with the new values. The other options
- * (`configOverwrite`, `interfaceConfigOverwrite`, `userInfo`, `devices`, `invitees`) are
+ * (`configOverwrite`, `interfaceConfigOverwrite`, `themeMode`, `disableThemeMode`, `userInfo`,
+ * `devices`, `invitees`, `width`, `height`, `e2eeKey`, `credentialless`, `eventHandlers`) are
  * read when the meeting is created: to apply new values for them, give the component a new
- * React `key` so it is mounted again.
+ * React `key` so it is mounted again. Changing `onReadyToClose`, `onVideoConferenceJoined` or
+ * `onVideoConferenceLeft` does not recreate the meeting; the latest callback is called.
  *
  * @param {IMeetHourMeetingProps} props the component's props
  * @returns {ReactElement} the `MeetHourMeeting` Component
@@ -52,11 +54,20 @@ const MeetHourMeeting = ({
     onApiReady,
     onReadyToClose,
     getIFrameRef,
-    getParentNodeRef
+    getParentNodeRef,
+    width,
+    height,
+    e2eeKey,
+    credentialless,
+    themeMode,
+    disableThemeMode,
+    eventHandlers,
+    onVideoConferenceJoined,
+    onVideoConferenceLeft
 }: IMeetHourMeetingProps): ReactElement => {
     const [ loading, setLoading ] = useState(true);
     const [ ExternalApi, setExternalApi ] = useState<MeetHourExternalAPI>();
-    const apiRef = useRef<IMeetHourExternalApi>();
+    const apiRef = useRef<IMeetHourExternalApi | undefined>(undefined);
     const meetingRef = useRef<HTMLDivElement>(null);
     const componentId = useMemo(() => generateComponentId('MeetHourMeeting'), []);
 
@@ -64,26 +75,44 @@ const MeetHourMeeting = ({
     // callbacks, so that changing them does not recreate the meeting.
     const latest = useRef({
         configOverwrite,
+        credentialless,
+        devices,
+        disableThemeMode,
+        e2eeKey,
+        eventHandlers,
+        getIFrameRef,
+        getParentNodeRef,
+        height,
         interfaceConfigOverwrite,
         invitees,
-        devices,
-        userInfo,
         onApiReady,
         onReadyToClose,
-        getIFrameRef,
-        getParentNodeRef
+        onVideoConferenceJoined,
+        onVideoConferenceLeft,
+        themeMode,
+        userInfo,
+        width
     });
 
     latest.current = {
         configOverwrite,
+        credentialless,
+        devices,
+        disableThemeMode,
+        e2eeKey,
+        eventHandlers,
+        getIFrameRef,
+        getParentNodeRef,
+        height,
         interfaceConfigOverwrite,
         invitees,
-        devices,
-        userInfo,
         onApiReady,
         onReadyToClose,
-        getIFrameRef,
-        getParentNodeRef
+        onVideoConferenceJoined,
+        onVideoConferenceLeft,
+        themeMode,
+        userInfo,
+        width
     };
 
     useEffect(() => {
@@ -109,7 +138,11 @@ const MeetHourMeeting = ({
         const api = new ExternalApi(domain, {
             roomName,
             configOverwrite: options.configOverwrite,
-            interfaceConfigOverwrite: options.interfaceConfigOverwrite,
+            interfaceConfigOverwrite: buildInterfaceConfig(
+                options.interfaceConfigOverwrite,
+                options.themeMode,
+                options.disableThemeMode
+            ),
             jwt,
             apiKey,
             pcode,
@@ -117,6 +150,10 @@ const MeetHourMeeting = ({
             devices: options.devices,
             userInfo: options.userInfo,
             release,
+            width: options.width,
+            height: options.height,
+            e2eeKey: options.e2eeKey,
+            credentialless: options.credentialless,
             parentNode: meetingRef.current
         });
 
@@ -129,22 +166,42 @@ const MeetHourMeeting = ({
             typeof onClose === 'function' && onClose();
         });
 
+        typeof options.onVideoConferenceJoined === 'function'
+            && api.on('videoConferenceJoined', (event: any) => {
+                const { onVideoConferenceJoined: onJoined } = latest.current;
+
+                typeof onJoined === 'function' && onJoined(event);
+            });
+
+        typeof options.onVideoConferenceLeft === 'function'
+            && api.on('videoConferenceLeft', (event: any) => {
+                const { onVideoConferenceLeft: onLeft } = latest.current;
+
+                typeof onLeft === 'function' && onLeft(event);
+            });
+
+        if (options.eventHandlers) {
+            Object.entries(options.eventHandlers).forEach(([ name, handler ]) => {
+                typeof handler === 'function' && api.on(name, handler);
+            });
+        }
+
         typeof options.onApiReady === 'function' && options.onApiReady(api);
 
         if (typeof options.getParentNodeRef === 'function') {
             options.getParentNodeRef(meetingRef.current);
         }
 
-        if (typeof options.getIFrameRef === 'function') {
+        if (typeof options.getIFrameRef === 'function' && typeof api.getIFrame === 'function') {
             const iframe = api.getIFrame();
 
-            iframe && options.getIFrameRef(iframe as HTMLIFrameElement);
+            iframe && options.getIFrameRef(iframe);
         }
 
         return () => {
             apiRef.current = undefined;
             try {
-                api.dispose();
+                typeof api.dispose === 'function' && api.dispose();
             } catch (e) {
                 console.error(e);
             }
@@ -155,10 +212,9 @@ const MeetHourMeeting = ({
         <React.Fragment>
             {Spinner && loading ? <Spinner /> : null}
             <div
-                id={componentId}
-                key={componentId}
-                ref={meetingRef}
-            />
+                id = { componentId }
+                key = { componentId }
+                ref = { meetingRef }/>
         </React.Fragment>
     );
 };

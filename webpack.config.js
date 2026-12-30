@@ -45,9 +45,6 @@ const config = {
       },
     ],
   },
-  devServer: {
-    historyApiFallback: true,
-  },
   optimization: {
     minimize: true
   },

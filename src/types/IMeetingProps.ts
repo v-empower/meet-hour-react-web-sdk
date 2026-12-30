@@ -1,6 +1,8 @@
 import React from 'react';
 
 import IMeetHourExternalApi from './IMeetHourExternalApi';
+import { MeetHourEventHandlers } from './MeetHourEvents';
+import { ThemeMode } from './requests';
 
 /**
  * The the base props for React {@code Components} that load the Meet Hour IFrame.
@@ -24,6 +26,11 @@ export default interface IMeetingProps {
     configOverwrite?: object;
 
     /**
+     * Set the iframe as credentialless (no cookies / storage shared with the embedding page).
+     */
+    credentialless?: boolean;
+
+    /**
      * Information map about the devices used in a call.
      */
     devices?: {
@@ -45,6 +52,23 @@ export default interface IMeetingProps {
     };
 
     /**
+     * Turns the participant's light / dark switch off (the meeting stays in `themeMode`, or light).
+     * Sent as interface config `DISABLE_THEME_MODE`.
+     */
+    disableThemeMode?: boolean;
+
+    /**
+     * End-to-end encryption key (experimental).
+     */
+    e2eeKey?: string;
+
+    /**
+     * Handlers for any external API event, e.g. `{ videoConferenceJoined: e => ..., participantLeft: e => ... }`.
+     * Registered when the meeting is created; give the component a new `key` to change them.
+     */
+    eventHandlers?: MeetHourEventHandlers;
+
+    /**
      * Called with the meeting's iframe element once it is created (e.g. to style it).
      * Before 2.1.0 this received the wrapper div; use `getParentNodeRef` for that.
      */
@@ -54,6 +78,11 @@ export default interface IMeetingProps {
      * Called with the wrapper div that holds the meeting's iframe once it is created.
      */
     getParentNodeRef?: (parentNode: HTMLDivElement) => void;
+
+    /**
+     * Height of the iframe (number = px, or a CSS size such as '100%'). Default '100%'.
+     */
+    height?: string | number;
 
     /**
      * The JS object with overrides for options defined in the interface_config.js file
@@ -67,7 +96,9 @@ export default interface IMeetingProps {
     invitees?: [];
 
     /**
-     *  The JWT token to join as Moderator.
+     * Join token. Use the `jwt` from `generateJwt` to join as the meeting's moderator, or the
+     * `jwt` from `webinarToken({ room, role })` to join a webinar as moderator, panelist,
+     * presenter, participant or visitor (the role is inside the token). Mint it on your backend.
      */
     jwt?: string;
 
@@ -80,6 +111,16 @@ export default interface IMeetingProps {
      * The callback for when the meeting is ready to be closed.
      */
     onReadyToClose?: () => void;
+
+    /**
+     * Called when the local participant has joined (`videoConferenceJoined`).
+     */
+    onVideoConferenceJoined?: (payload: any) => void;
+
+    /**
+     * Called when the local participant has left (`videoConferenceLeft`).
+     */
+    onVideoConferenceLeft?: (payload: any) => void;
 
     /**
      * Encrypted password to pass dynamically to the conference.
@@ -103,6 +144,13 @@ export default interface IMeetingProps {
     spinner?: React.ElementType;
 
     /**
+     * Default colour scheme of the conference: 'light', 'dark' or 'system'. Sent as interface
+     * config `DEFAULT_THEME_MODE` (with `applyMeetingSettings: true`, which the conference needs
+     * to honour it). The participant can still switch unless `disableThemeMode` is set.
+     */
+    themeMode?: ThemeMode;
+
+    /**
      * The JS object that contains information about the participant starting the meeting.
      */
     userInfo?: {
@@ -117,4 +165,9 @@ export default interface IMeetingProps {
          */
         email: string;
     };
+
+    /**
+     * Width of the iframe (number = px, or a CSS size such as '100%'). Default '100%'.
+     */
+    width?: string | number;
 }

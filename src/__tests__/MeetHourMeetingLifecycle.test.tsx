@@ -1,10 +1,8 @@
 /* eslint-disable */
-
-import { mount, ReactWrapper } from 'enzyme';
 import * as React from 'react';
-import { act } from 'react-dom/test-utils';
 
 import { MeetHourMeeting } from '../index';
+import { getAct, render } from '../test-helpers/render';
 
 type FakeApi = {
     options: any;
@@ -36,7 +34,7 @@ class FakeExternalApi {
     }
 }
 
-const flush = () => act(() => new Promise<void>(resolve => setTimeout(resolve, 0)));
+const flush = () => getAct()(() => new Promise<void>(resolve => setTimeout(resolve, 0)));
 
 const baseProps = {
     apiKey: 'test-api-key',
@@ -44,24 +42,29 @@ const baseProps = {
 };
 
 describe('MeetHourMeeting lifecycle', () => {
-    let wrapper: ReactWrapper;
+    let unmount: (() => Promise<void>) | undefined;
 
     beforeAll(() => {
         (window as any).MeetHourExternalAPI = FakeExternalApi;
+    });
+
+    afterAll(() => {
+        delete (window as any).MeetHourExternalAPI;
     });
 
     beforeEach(() => {
         instances.length = 0;
     });
 
-    afterEach(() => {
-        wrapper && wrapper.length && wrapper.unmount();
+    afterEach(async () => {
+        unmount && await unmount();
+        unmount = undefined;
     });
 
     it('creates the meeting once the External API is loaded', async () => {
         const onApiReady = jest.fn();
 
-        wrapper = mount(<MeetHourMeeting {...baseProps} onApiReady={onApiReady} />);
+        ({ unmount } = await render(<MeetHourMeeting {...baseProps} onApiReady={onApiReady} />));
         await flush();
 
         expect(instances).toHaveLength(1);
@@ -70,23 +73,24 @@ describe('MeetHourMeeting lifecycle', () => {
     });
 
     it('disposes the External API on unmount', async () => {
-        wrapper = mount(<MeetHourMeeting {...baseProps} />);
+        const view = await render(<MeetHourMeeting {...baseProps} />);
+
         await flush();
         const api = instances[0];
 
-        wrapper.unmount();
+        await view.unmount();
 
         expect(api.dispose).toHaveBeenCalledTimes(1);
     });
 
     it('recreates the meeting when roomName changes', async () => {
-        wrapper = mount(<MeetHourMeeting {...baseProps} />);
+        const view = await render(<MeetHourMeeting {...baseProps} />);
+
+        unmount = view.unmount;
         await flush();
         const first = instances[0];
 
-        await act(async () => {
-            wrapper.setProps({ roomName: 'room-two' });
-        });
+        await view.rerender(<MeetHourMeeting {...baseProps} roomName='room-two' />);
 
         expect(first.dispose).toHaveBeenCalledTimes(1);
         expect(instances).toHaveLength(2);
@@ -94,26 +98,36 @@ describe('MeetHourMeeting lifecycle', () => {
     });
 
     it('keeps the meeting when only options or callbacks change', async () => {
-        wrapper = mount(<MeetHourMeeting {...baseProps} configOverwrite={{ a: 1 }} onReadyToClose={() => {}} />);
+        const view = await render(
+            <MeetHourMeeting {...baseProps} configOverwrite={{ a: 1 }} themeMode='dark' onReadyToClose={() => {}} />
+        );
+
+        unmount = view.unmount;
         await flush();
 
-        await act(async () => {
-            wrapper.setProps({ configOverwrite: { a: 2 }, onReadyToClose: () => {} });
-        });
+        await view.rerender(
+            <MeetHourMeeting {...baseProps} configOverwrite={{ a: 2 }} themeMode='light' onReadyToClose={() => {}}
+                onVideoConferenceJoined={() => {}} />
+        );
 
         expect(instances).toHaveLength(1);
         expect(instances[0].dispose).not.toHaveBeenCalled();
     });
 
-    it('calls the latest onReadyToClose callback', async () => {
+    it('calls the latest onReadyToClose and onVideoConferenceJoined callbacks', async () => {
         const first = jest.fn();
         const second = jest.fn();
+        const joinedFirst = jest.fn();
+        const joinedSecond = jest.fn();
+        const view = await render(
+            <MeetHourMeeting {...baseProps} onReadyToClose={first} onVideoConferenceJoined={joinedFirst} />
+        );
 
-        wrapper = mount(<MeetHourMeeting {...baseProps} onReadyToClose={first} />);
+        unmount = view.unmount;
         await flush();
-        await act(async () => {
-            wrapper.setProps({ onReadyToClose: second });
-        });
+        await view.rerender(
+            <MeetHourMeeting {...baseProps} onReadyToClose={second} onVideoConferenceJoined={joinedSecond} />
+        );
 
         const [ event, handler ] = instances[0].on.mock.calls[0];
 
@@ -121,15 +135,21 @@ describe('MeetHourMeeting lifecycle', () => {
         handler();
         expect(first).not.toHaveBeenCalled();
         expect(second).toHaveBeenCalledTimes(1);
+
+        const joined = instances[0].on.mock.calls.find(c => c[0] === 'videoConferenceJoined')[1];
+
+        joined({ roomName: 'room-one' });
+        expect(joinedFirst).not.toHaveBeenCalled();
+        expect(joinedSecond).toHaveBeenCalledWith({ roomName: 'room-one' });
     });
 
     it('passes the iframe to getIFrameRef and the wrapper div to getParentNodeRef', async () => {
         const getIFrameRef = jest.fn();
         const getParentNodeRef = jest.fn();
 
-        wrapper = mount(
+        ({ unmount } = await render(
             <MeetHourMeeting {...baseProps} getIFrameRef={getIFrameRef} getParentNodeRef={getParentNodeRef} />
-        );
+        ));
         await flush();
 
         expect(getIFrameRef).toHaveBeenCalledTimes(1);

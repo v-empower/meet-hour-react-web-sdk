@@ -25,6 +25,11 @@ export type MeetHourExternalAPI = {
             configOverwrite?: object;
 
             /**
+             * Set the iframe as credentialless.
+             */
+            credentialless?: boolean;
+
+            /**
              * Information map about the devices used in a call.
              */
             devices?: {
@@ -44,6 +49,11 @@ export type MeetHourExternalAPI = {
                  */
                 videoInput: string;
             };
+
+            /**
+             * End-to-end encryption key (experimental).
+             */
+            e2eeKey?: string;
 
             /**
              * The height for the created IFrame.
