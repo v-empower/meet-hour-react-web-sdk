@@ -39,6 +39,17 @@ https://www.npmjs.com/package/meet-hour-react-web-sdk
 npm install meet-hour-react-web-sdk
 ```
 
+> **Until 2.1.0 is on npm** (npm still has 2.0.5), build this README's version from the `master` branch and install
+> the packed file:
+>
+> ```bash
+> git clone https://github.com/v-empower/meet-hour-react-web-sdk.git
+> cd meet-hour-react-web-sdk
+> npm ci && npm run build && npm pack          # writes meet-hour-react-web-sdk-2.1.0.tgz
+> cd /path/to/your-app
+> npm install /path/to/meet-hour-react-web-sdk/meet-hour-react-web-sdk-2.1.0.tgz
+> ```
+
 ### Supported versions
 
 | | Supported | Tested in CI |
@@ -532,6 +543,11 @@ iframe is created as credentialless.
 ## Example
 
 Install and run the React example project from here - https://github.com/v-empower/MeetHour-Web-MobileSDKs/tree/master/Web/Javascript/React
+
+It covers every page of the v1.2 API with this SDK (`MeetHourClient` for the API calls, `<MeetHourMeeting>` on the
+Join page), using the Node.js example as its token backend:
+
+![React example: Home page, connected, with upcoming meetings](https://raw.githubusercontent.com/v-empower/meet-hour-react-web-sdk/master/screenshot.png)
 
 # Library & SDK
 
